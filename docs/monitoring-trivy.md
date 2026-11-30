@@ -35,4 +35,15 @@ Le Security Gate pourrait bloquer le déploiement si le nombre de CRITICAL
 augmente par rapport à cette référence (7).
 
 ## Captures
-(à ajouter)
+- Résumé du scan d'image Trivy : `docs/captures/trivy-image-summary.PNG`
+- Détail des CVE de l'image : `docs/captures/trivy-image-cves.PNG`
+- Scan IaC Kubernetes : `docs/captures/trivy-config-k8s.PNG`
+- Scan IaC Terraform (kind) : `docs/captures/trivy-config-terraform-kind.PNG`
+- Scan IaC Terraform : `docs/captures/trivy-config-terraform.PNG`
+- Cible Prometheus `UP` : `docs/captures/prometheus-targets.PNG`
+- Tableau de bord Grafana : `docs/captures/grafana-dashboard.png` et `docs/captures/grafana-dashboard1.png`
+
+## Supervision Grafana
+- **Accès :** `http://localhost:3001` (conteneur `grafana` sur le réseau Podman `monitoring`)
+- **Source de données :** Prometheus (`http://prometheus:9090`)
+- **Tableau de bord :** importé depuis `monitoring/grafana-dashboard.json` (*Juice Shop Instance Status*)
