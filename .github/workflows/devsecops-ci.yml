@@ -1,0 +1,32 @@
+name: DevSecOps CI
+
+on:
+  push:
+    branches:
+      - riham-security
+
+permissions:
+  contents: read
+
+jobs:
+  source-verification:
+    name: Verification du code source
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Recuperation du code source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verification du commit
+        run: git rev-parse HEAD
+
+      - name: Verification des fichiers essentiels
+        run: |
+          test -f package.json
+          test -f Dockerfile
+          test -f Jenkinsfile
+
+      - name: Confirmation
+        run: echo "DevSecOps CI initialisee avec succes"
