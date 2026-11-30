@@ -1,8 +1,25 @@
 
 pipeline {
     agent any
+    parameters {
+    booleanParam(
+        name: 'TEST_FAILURE',
+        defaultValue: false,
+        description: 'Tester une notification Discord en cas d echec'
+    )
+}
 
     stages {
+        stage('Test notification Discord') {
+    steps {
+        script {
+            if (params.TEST_FAILURE) {
+                error('Echec volontaire pour tester Discord')
+            }
+        }
+    }
+}
+
         stage('Verification du code source') {
             steps {
                 echo 'Connexion Jenkins-GitHub reussie'
