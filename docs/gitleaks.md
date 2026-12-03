@@ -95,33 +95,51 @@ Le rapport généré est enregistré au format JSON sous le nom `gitleaks-report
 
 ## 5. Analyse et interprétation des résultats
 
-Les résultats obtenus lors de l'analyse du projet sont répartis en trois catégories principales :
+Après l'analyse des 75 détections obtenues lors du scan du code source actuel, une vérification du contexte des alertes a été réalisée afin de distinguer les secrets sensibles des données de test et des éventuels faux positifs.
 
 ### 5.1 Détections de type generic-api-key
 
-Cette catégorie contient 60 détections.
+Cette catégorie regroupe 60 détections.
 
-Elles correspondent à des chaînes de caractères identifiées comme pouvant représenter des clés API ou d'autres informations sensibles.
+L'analyse a permis d'identifier plusieurs types de données :
 
-Une vérification du contexte de chaque détection est nécessaire afin de distinguer les véritables secrets des données de test et des valeurs utilisées dans le projet.
+- Des identifiants et mots de passe utilisés dans les tests et les comptes de démonstration.
+- Des secrets TOTP utilisés dans les tests d'authentification à deux facteurs.
+- Des valeurs sensibles utilisées dans certains challenges de sécurité et tests Passkeys.
+- Des identifiants de contrats Ethereum et des AAGUIDs pouvant être considérés comme des faux positifs.
+- Certaines valeurs de test dont l'origine exacte n'a pas pu être confirmée.
+
+Il est important de noter qu'un secret utilisé volontairement dans un test reste une donnée sensible et ne doit pas être considéré automatiquement comme inoffensif.
 
 ### 5.2 Détections de type JWT
 
-Cette catégorie contient 12 détections.
+Cette catégorie regroupe 12 détections réparties dans des fichiers de tests.
 
-Ces détections concernent des chaînes identifiées comme pouvant être des jetons JSON Web Token (JWT).
+La vérification a montré que plusieurs valeurs sont utilisées comme fixtures JWT, notamment dans des tests portant sur les jetons forgés ou non signés.
 
-Plusieurs détections apparaissent dans des fichiers de tests. Leur nature doit être vérifiée avant de les considérer comme des jetons réellement exposés.
+Une valeur détectée dans un en-tête Authorization n'a pas pu être confirmée comme étant un JWT standard.
+
+Ces résultats correspondent donc principalement à des données utilisées dans le contexte des tests. Ils ne constituent pas, à eux seuls, une preuve d'exposition de jetons d'authentification réels.
 
 ### 5.3 Détections de type private-key
 
-Cette catégorie contient 3 détections.
+Cette catégorie regroupe 3 détections réparties dans trois fichiers :
 
-Elles concernent des clés privées détectées dans les fichiers du projet, notamment dans les fichiers Terraform et dans `lib/insecurity.ts`.
+- `terraform/networking.tf`
+- `infrastructure/terraform/networking.tf`
+- `lib/insecurity.ts`
 
-Ces détections nécessitent une attention particulière, car l'exposition d'une véritable clé privée peut représenter un risque de sécurité.
+L'analyse a montré que les deux fichiers Terraform contiennent la même valeur de clé privée.
 
-Les valeurs sensibles ne sont pas reproduites dans cette documentation.
+Dans `lib/insecurity.ts`, une clé privée est définie directement dans le code et utilisée notamment pour la signature JWT avec l'algorithme RS256 et pour une opération HMAC.
+
+Cette situation doit être considérée comme sensible. Même si le projet utilise des éléments de démonstration ou des challenges pédagogiques, une clé privée codée en dur ne doit pas être considérée comme adaptée à un environnement de production.
+
+### 5.4 Bilan de l'analyse
+
+Les résultats montrent que les alertes de Gitleaks nécessitent une analyse contextuelle. Une détection automatique ne signifie pas nécessairement qu'il s'agit d'un secret réellement exposé, mais elle ne doit pas non plus être ignorée sans vérification.
+
+Les valeurs sensibles identifiées dans le code et les tests doivent être examinées avec l'équipe avant toute modification ou suppression.
 
 
 ## 6. Captures d'écran
@@ -147,11 +165,13 @@ Résultat de l'analyse de l'historique des commits :
 
 ## 7. Conclusion
 
-L'utilisation de Gitleaks dans le projet OWASP Juice Shop DevSecOps a permis d'identifier plusieurs éléments susceptibles de contenir des informations sensibles.
+L'utilisation de Gitleaks dans le projet OWASP Juice Shop DevSecOps a permis d'effectuer une analyse des informations potentiellement sensibles présentes dans le code source et l'historique Git.
 
-L'analyse du code source actuel a révélé 75 détections, tandis que l'analyse de l'historique Git a signalé 164 détections. Cette deuxième analyse a toutefois rencontré une erreur liée à un fichier DOCX.
+L'analyse du code source actuel a identifié 75 détections, réparties entre les catégories `generic-api-key` (60), `jwt` (12) et `private-key` (3).
 
-Les résultats obtenus montrent l'importance de vérifier régulièrement le code source et l'historique Git afin de limiter les risques d'exposition des informations sensibles.
+Une vérification contextuelle a permis de distinguer les données de test, les secrets utilisés dans les challenges pédagogiques, les faux positifs probables et les éléments nécessitant une attention particulière. Certaines clés privées codées directement dans le code source ont notamment été identifiées comme des éléments sensibles à examiner avec l'équipe.
 
-Ce travail a également permis de se familiariser avec l'utilisation de Gitleaks et l'analyse des alertes de sécurité.
+L'analyse de l'historique Git a signalé 164 détections sur 14 205 commits parcourus. Toutefois, cette analyse a rencontré des erreurs techniques, notamment liées à un fichier DOCX non pris en charge et à une erreur de lecture de fichiers à comparer. Les résultats de cette analyse ne peuvent donc pas être considérés comme exhaustifs.
+
+Ce travail a permis de comprendre l'utilisation de Gitleaks, d'interpréter ses alertes et de souligner l'importance de vérifier régulièrement les secrets présents dans le code source et l'historique Git.
 
