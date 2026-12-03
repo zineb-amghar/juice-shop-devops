@@ -71,3 +71,7 @@ config/*.yml
 # Misc
 .playwright-mcp/
 cypress/screenshots/
+
+gitleaks-analysis-local.json
+gitleaks-current-report.json
+gitleaks-report.json
