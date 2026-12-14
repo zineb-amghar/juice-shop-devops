@@ -1,43 +1,120 @@
 ﻿# Tests et sécurité applicative (Membre 3)
 
-## Objectif
-Tester OWASP Juice Shop en fonctionnement (DAST) avec Postman, OWASP ZAP et un troisième scanner.
+## 1. Objectif
 
-## Outils
-- Postman / Newman : tests des API REST
-- OWASP ZAP : détection des vulnérabilités web
-- Nuclei (en attente de confirmation du professeur pour MScan)
+Tester OWASP Juice Shop en fonctionnement (DAST) afin d'évaluer le comportement de ses API REST et de détecter d'éventuelles vulnérabilités applicatives.
 
-## Structure
-- postman/ : collection et environnement
-- zap/ : configuration et scripts ZAP
-- nuclei/ : templates et configuration
-- reports/ : rapports générés
-- scripts/ : scripts d'exécution pour Jenkins
+## 2. Outils utilisés
 
-## Statut
-En cours : mise en place de l'environnement.
+- **Postman / Newman** : tests fonctionnels et automatisés des API REST.
+- **OWASP ZAP** : analyse dynamique des vulnérabilités web.
+- **Nuclei** : scanner complémentaire de vulnérabilités, retenu comme alternative à MScan (outil initialement proposé, à confirmer avec l'enseignant).
 
-## Postman : tests des API REST
+## 3. Structure du dossier
 
-### Objectif
-Vérifier le fonctionnement de l'API de Juice Shop et, par la suite, tester sa sécurité (accès sans jeton, IDOR, injection SQL).
+- `postman/` : collections et environnement Postman.
+- `zap/` : configuration et scripts OWASP ZAP.
+- `nuclei/` : templates et configuration Nuclei.
+- `reports/` : rapports et captures d'écran.
+- `scripts/` : scripts d'exécution destinés à Jenkins.
 
-### Contenu
-- `postman/juice-shop.postman_collection.json` : collection de requêtes avec tests automatiques
-- `postman/juice-shop.postman_environment.json` : environnement (variable `baseUrl`)
+## 4. Postman : tests des API REST
 
-### Requêtes réalisées
-| Dossier | Requête | Rôle |
-|---|---|---|
-| (racine) | GET Liste des produits | Vérifie que l'API répond (code 200, temps, liste) |
-| Auth | POST Créer compte | Crée un compte de test |
-| Auth | POST Login | Récupère le jeton et l'enregistre dans l'environnement |
+### 4.1 Objectif
 
-### Variables d'environnement
-- `baseUrl` : adresse de l'application (`http://localhost:3000`)
-- `token` : jeton d'authentification (rempli automatiquement par le script du login)
-- `basketId` : identifiant du panier de l'utilisateur de test
+Vérifier le fonctionnement des API REST de Juice Shop, notamment :
+- L'accès à la liste des produits.
+- L'authentification des utilisateurs.
+- La récupération et la vérification du jeton JWT.
+- L'accès au panier avec authentification.
+- Le refus d'accès aux ressources protégées sans authentification.
 
-### Captures d'écran
-Voir `reports/screenshots/`.
+### 4.2 Collection et environnement
+
+Les fichiers utilisés sont :
+
+- `postman/Juice Shop - Tests AppSec.postman_collection.json` : collection originale contenant les requêtes de test.
+- `postman/Juice Shop Local.postman_environment.json` : environnement local.
+- `postman/juice-shop-newman-safe.postman_collection.json` : copie destinée à l'exécution Newman, sans la requête d'ajout de produit au panier, qui avait retourné une erreur HTTP 500 lors d'un essai précédent.
+
+### 4.3 Variables d'environnement
+
+- `baseUrl` : adresse de l'application (`http://localhost:3000`).
+- `token` : jeton JWT récupéré automatiquement après authentification.
+- `basketId` : identifiant du panier de l'utilisateur de test.
+
+### 4.4 Principales requêtes testées
+
+| Requête | Objectif |
+|---|---|
+| POST Login | Authentification et récupération du JWT |
+| GET Liste des produits | Vérification de la disponibilité de l'API |
+| GET Produits sans authentification | Vérification de l'accès public |
+| GET Produits avec authentification | Vérification de l'accès avec Bearer Token |
+| GET Consulter le panier | Consultation du panier authentifié |
+| GET Liste des questions de sécurité | Consultation des questions de sécurité |
+| GET Vérifier le produit 1 | Consultation d'un produit précis |
+| GET Vérifier le profil utilisateur | Vérification du profil connecté |
+| GET Consulter le panier sans authentification | Vérification du refus d'accès (401) |
+
+La collection contient également une requête de création de compte.
+
+## 5. Newman : automatisation des tests
+
+Newman a été installé afin d'exécuter automatiquement la collection Postman depuis PowerShell.
+
+### 5.1 Commande d'exécution
+
+```powershell
+newman run "tests-appsec/postman/juice-shop-newman-safe.postman_collection.json" -e "tests-appsec/postman/Juice Shop Local.postman_environment.json"
+```
+
+### 5.2 Résultats obtenus
+
+Lors de l'exécution documentée du 14/12/2026 :
+
+| Indicateur | Résultat |
+|---|---:|
+| Requêtes exécutées | 10 |
+| Assertions exécutées | 17 |
+| Assertions échouées | 0 |
+| Requêtes sans assertions | 4 |
+
+**Remarque :** l'absence d'assertions échouées ne signifie pas que toutes les requêtes ont retourné un code HTTP 200. La requête de création de compte a notamment retourné HTTP 400 lors d'un essai. La requête d'ajout au panier a été exclue de la copie Newman après avoir retourné HTTP 500, tout en restant conservée dans la collection originale.
+
+Quatre requêtes doivent encore être complétées par des assertions automatiques.
+
+### 5.3 Rapports générés
+
+Deux formats de rapports ont été générés :
+
+- `reports/newman/newman-report.html` : rapport HTML consultable dans un navigateur.
+- `reports/newman/newman-report.xml` : rapport JUnit exploitable pour l'intégration avec Jenkins.
+
+## 6. Sécurité des données de test
+
+Le jeton JWT est une donnée sensible. Il ne doit pas être publié dans GitHub ni exposé dans les captures d'écran ou les rapports partagés. L'environnement et les rapports doivent être vérifiés avant leur commit.
+
+## 7. Captures d'écran
+
+Les captures d'écran des tests Postman et des résultats Newman sont conservées dans :
+
+`reports/screenshots/`
+
+## 8. État d'avancement
+
+- [x] Configuration de Postman.
+- [x] Création de la collection de tests API.
+- [x] Tests d'authentification et de récupération du JWT.
+- [x] Tests d'accès avec et sans authentification.
+- [x] Installation de Newman.
+- [x] Génération du rapport HTML.
+- [x] Génération du rapport JUnit XML.
+- [ ] Compléter les assertions des requêtes restantes.
+- [ ] Configurer OWASP ZAP.
+- [ ] Configurer Nuclei.
+- [ ] Préparer les scripts pour l'intégration Jenkins.
+
+## 9. Intégration DevSecOps
+
+Les commandes Newman et les rapports JUnit pourront être intégrés dans le pipeline Jenkins afin d'automatiser les tests API et de faciliter la consultation des résultats.
