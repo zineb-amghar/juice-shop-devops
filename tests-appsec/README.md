@@ -8,7 +8,7 @@ Tester OWASP Juice Shop en fonctionnement (DAST) afin d'évaluer le comportement
 
 - **Postman / Newman** : tests fonctionnels et automatisés des API REST.
 - **OWASP ZAP** : analyse dynamique des vulnérabilités web.
-- **Nuclei** : scanner complémentaire de vulnérabilités, retenu comme alternative à MScan (outil initialement proposé, à confirmer avec l'enseignant).
+- **Nuclei** : scanner complémentaire envisagé comme alternative à MScan (outil initialement proposé, à confirmer avec l'enseignant).
 
 ## 3. Structure du dossier
 
@@ -23,6 +23,7 @@ Tester OWASP Juice Shop en fonctionnement (DAST) afin d'évaluer le comportement
 ### 4.1 Objectif
 
 Vérifier le fonctionnement des API REST de Juice Shop, notamment :
+
 - L'accès à la liste des produits.
 - L'authentification des utilisateurs.
 - La récupération et la vérification du jeton JWT.
@@ -86,10 +87,12 @@ Quatre requêtes doivent encore être complétées par des assertions automatiqu
 
 ### 5.3 Rapports générés
 
-Deux formats de rapports ont été générés :
+Deux formats de rapports sécurisés ont été générés :
 
-- `reports/newman/newman-report.html` : rapport HTML consultable dans un navigateur.
-- `reports/newman/newman-report.xml` : rapport JUnit exploitable pour l'intégration avec Jenkins.
+- `reports/newman/newman-report-safe.html` : rapport HTML consultable dans un navigateur.
+- `reports/newman/newman-report-safe.xml` : rapport JUnit exploitable pour l'intégration avec Jenkins.
+
+Les versions non sécurisées des rapports ne doivent pas être publiées, car elles contiennent des chaînes correspondant au format des jetons JWT.
 
 ## 6. Sécurité des données de test
 
@@ -111,10 +114,59 @@ Les captures d'écran des tests Postman et des résultats Newman sont conservée
 - [x] Génération du rapport HTML.
 - [x] Génération du rapport JUnit XML.
 - [ ] Compléter les assertions des requêtes restantes.
-- [ ] Configurer OWASP ZAP.
-- [ ] Configurer Nuclei.
+- [x] Configuration du proxy OWASP ZAP.
+- [x] Réalisation d'une analyse passive avec OWASP ZAP.
+- [x] Génération du rapport HTML ZAP.
+- [ ] Configurer Nuclei après confirmation de l'enseignant.
 - [ ] Préparer les scripts pour l'intégration Jenkins.
 
 ## 9. Intégration DevSecOps
 
 Les commandes Newman et les rapports JUnit pourront être intégrés dans le pipeline Jenkins afin d'automatiser les tests API et de faciliter la consultation des résultats.
+
+## 10. OWASP ZAP : analyse dynamique de sécurité (DAST)
+
+### 10.1 Objectif
+
+OWASP ZAP (Zed Attack Proxy) permet d'analyser l'application OWASP Juice Shop pendant son exécution afin d'identifier des problèmes potentiels de sécurité au niveau HTTP.
+
+### 10.2 Configuration
+
+- Outil : OWASP ZAP 2.17.1.
+- Application cible : `http://localhost:3000`.
+- Type d'analyse : Passive Scan.
+- Rapport HTML : `reports/zap/2026-12-17-ZAP-Report-localhost.html`.
+
+### 10.3 Méthodologie
+
+1. Démarrage de l'application Juice Shop.
+2. Configuration du navigateur pour utiliser le proxy local de ZAP.
+3. Navigation dans l'application afin de générer du trafic HTTP.
+4. Analyse passive des requêtes et réponses observées.
+5. Génération du rapport HTML limité au site `localhost:3000`.
+
+### 10.4 Résultats principaux
+
+Les alertes observées comprennent notamment :
+
+- Content Security Policy (CSP) Header Not Set.
+- Cross-Origin Resource Sharing (CORS) : configuration potentiellement permissive.
+- Missing Anti-clickjacking Header.
+- Session ID in URL Rewrite.
+- Private IP Disclosure.
+- Modern Web Application (alerte informative).
+
+**Remarque :** les alertes détectées par ZAP sont des indicateurs nécessitant une vérification complémentaire. Elles ne constituent pas toutes des vulnérabilités confirmées. L'analyse a été réalisée en mode passif, sans Active Scan.
+
+### 10.5 Limites
+
+- Analyse passive uniquement.
+- Aucun Active Scan effectué.
+- Les alertes informatives et celles de faible confiance doivent être interprétées avec prudence.
+- Les résultats concernant les domaines externes ne sont pas considérés comme des résultats de l'application cible.
+
+### 10.6 Rapport
+
+Le rapport détaillé est disponible dans :
+
+`reports/zap/2026-12-17-ZAP-Report-localhost.html`
