@@ -4,18 +4,20 @@
 
 Tester OWASP Juice Shop en fonctionnement (DAST) afin d'évaluer le comportement de ses API REST et de détecter d'éventuelles vulnérabilités applicatives.
 
+L'objectif est également de préparer l'automatisation des tests de sécurité dans le pipeline DevSecOps.
+
 ## 2. Outils utilisés
 
 - **Postman / Newman** : tests fonctionnels et automatisés des API REST.
-- **OWASP ZAP** : analyse dynamique des vulnérabilités web.
-- **Nuclei** : scanner complémentaire envisagé comme alternative à MScan (outil initialement proposé, à confirmer avec l'enseignant).
+- **OWASP ZAP** : analyse dynamique des vulnérabilités web (DAST).
+- **Nuclei** : scanner complémentaire permettant de rechercher des vulnérabilités potentielles à l'aide de templates de sécurité. Son utilisation comme alternative à MScan reste à confirmer avec l'enseignant.
 
 ## 3. Structure du dossier
 
 - `postman/` : collections et environnement Postman.
-- `zap/` : configuration et scripts OWASP ZAP.
-- `nuclei/` : templates et configuration Nuclei.
-- `reports/` : rapports et captures d'écran.
+- `zap/` : configuration et éléments liés à OWASP ZAP.
+- `nuclei/` : éléments liés au scan Nuclei.
+- `reports/` : rapports et captures d'écran des tests.
 - `scripts/` : scripts d'exécution destinés à Jenkins.
 
 ## 4. Postman : tests des API REST
@@ -96,7 +98,9 @@ Les versions non sécurisées des rapports ne doivent pas être publiées, car e
 
 ## 6. Sécurité des données de test
 
-Le jeton JWT est une donnée sensible. Il ne doit pas être publié dans GitHub ni exposé dans les captures d'écran ou les rapports partagés. L'environnement et les rapports doivent être vérifiés avant leur commit.
+Le jeton JWT est une donnée sensible. Il ne doit pas être publié dans GitHub ni exposé dans les captures d'écran ou les rapports partagés.
+
+L'environnement et les rapports doivent être vérifiés avant leur commit afin d'éviter toute exposition de données sensibles.
 
 ## 7. Captures d'écran
 
@@ -111,18 +115,24 @@ Les captures d'écran des tests Postman et des résultats Newman sont conservée
 - [x] Tests d'authentification et de récupération du JWT.
 - [x] Tests d'accès avec et sans authentification.
 - [x] Installation de Newman.
-- [x] Génération du rapport HTML.
+- [x] Génération du rapport HTML Newman.
 - [x] Génération du rapport JUnit XML.
 - [ ] Compléter les assertions des requêtes restantes.
 - [x] Configuration du proxy OWASP ZAP.
 - [x] Réalisation d'une analyse passive avec OWASP ZAP.
 - [x] Génération du rapport HTML ZAP.
-- [ ] Configurer Nuclei après confirmation de l'enseignant.
-- [ ] Préparer les scripts pour l'intégration Jenkins.
+- [x] Installation de Nuclei.
+- [x] Téléchargement des templates Nuclei.
+- [x] Exécution d'un scan complémentaire avec Nuclei.
+- [x] Documentation des résultats du scan Nuclei.
+- [ ] Confirmation de l'acceptation de Nuclei comme alternative à MScan par l'enseignant.
+- [ ] Préparation des scripts pour l'intégration Jenkins.
 
 ## 9. Intégration DevSecOps
 
 Les commandes Newman et les rapports JUnit pourront être intégrés dans le pipeline Jenkins afin d'automatiser les tests API et de faciliter la consultation des résultats.
+
+Les analyses OWASP ZAP et Nuclei pourront également être préparées pour une exécution automatisée, selon la configuration du pipeline et les décisions de l'équipe.
 
 ## 10. OWASP ZAP : analyse dynamique de sécurité (DAST)
 
@@ -170,3 +180,67 @@ Les alertes observées comprennent notamment :
 Le rapport détaillé est disponible dans :
 
 `reports/zap/2026-12-17-ZAP-Report-localhost.html`
+
+## 11. Nuclei : scan complémentaire de sécurité
+
+### 11.1 Objectif
+
+Nuclei est un outil de scan de sécurité développé par ProjectDiscovery. Il utilise des templates pour rechercher des indicateurs de vulnérabilités connues et des mauvaises configurations sur une application.
+
+### 11.2 Installation et configuration
+
+- Outil : Nuclei v3.11.1.
+- Système : Windows.
+- Répertoire d'installation : `D:\Nuclei`.
+- Répertoire des templates : `D:\Nuclei\templates`.
+- Version des templates : v10.5.4.
+- Application cible : `http://127.0.0.1:3000`.
+
+Nuclei et ses templates ont été installés sur le disque D afin de limiter l'utilisation de l'espace disponible sur le disque système.
+
+### 11.3 Méthodologie
+
+1. Installation de Nuclei sur le disque D.
+2. Téléchargement des templates officiels de ProjectDiscovery.
+3. Vérification de la disponibilité de l'application Juice Shop.
+4. Exécution du scan sur l'application locale.
+5. Enregistrement des résultats dans un fichier texte.
+
+Commande utilisée :
+
+```powershell
+& "D:\Nuclei\nuclei.exe" -u http://127.0.0.1:3000 -t "D:\Nuclei\templates" -o "D:\Nuclei\nuclei-results.txt"
+```
+
+### 11.4 Résultats obtenus
+
+| Indicateur | Résultat |
+|---|---:|
+| Version de Nuclei | v3.11.1 |
+| Version des templates | v10.5.4 |
+| Templates chargés | 11 734 |
+| Connexions HTTP | 4 221 |
+| Durée du scan | 7 minutes |
+| Correspondances détectées | 0 |
+
+Le scan s'est terminé correctement avec le message :
+
+`Scan completed in 7m. 0 matches found.`
+
+### 11.5 Interprétation et limites
+
+Aucune correspondance n'a été détectée par les templates utilisés pendant cette analyse.
+
+Ce résultat ne garantit pas l'absence de vulnérabilités dans l'application. Nuclei ne couvre pas tous les types de vulnérabilités et les résultats dépendent notamment des templates exécutés et du périmètre du scan.
+
+Le fichier de sortie `nuclei-results.txt` a été créé, mais sa taille est de 0 octet, ce qui est cohérent avec l'absence de correspondances détectées.
+
+### 11.6 Rapport
+
+Le résultat du scan est documenté dans ce README.
+
+Le fichier de sortie vide n'est pas conservé comme rapport de vulnérabilités. Les informations relatives à l'exécution et aux résultats sont présentées dans cette section.
+
+---
+
+**Fin de la documentation du rôle M3 – Tests et sécurité applicative.**
