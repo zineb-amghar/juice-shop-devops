@@ -1,3 +1,4 @@
+
 name: DevSecOps CI
 
 on:
@@ -30,3 +31,78 @@ jobs:
 
       - name: Confirmation
         run: echo "DevSecOps CI initialisee avec succes"
+
+  gitleaks-scan:
+    name: Gitleaks Security Scan
+    needs: source-verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Recuperation du code et historique Git
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Installation de Gitleaks
+        run: |
+          VERSION=8.30.1
+          curl -fsSL \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz" \
+            -o /tmp/gitleaks.tar.gz
+
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          sudo install /tmp/gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+
+      - name: Analyse du code source
+        run: |
+          gitleaks dir . \
+            --redact=100 \
+            --exit-code 0 \
+            --report-format json \
+            --report-path "$RUNNER_TEMP/gitleaks-current.json"
+
+      - name: Analyse de l'historique Git
+        run: |
+          gitleaks git . \
+            --redact=100 \
+            --exit-code 0 \
+            --report-format json \
+            --report-path "$RUNNER_TEMP/gitleaks-history.json"
+
+      - name: Resume des resultats
+        run: |
+          mkdir -p reports
+
+          jq -n \
+            --slurpfile current "$RUNNER_TEMP/gitleaks-current.json" \
+            --slurpfile history "$RUNNER_TEMP/gitleaks-history.json" \
+            '{
+              current_findings: ($current[0] | length),
+              history_findings: ($history[0] | length),
+              current_by_rule: (
+                $current[0] | group_by(.RuleID) |
+                map({rule: .[0].RuleID, count: length})
+              ),
+              history_by_rule: (
+                $history[0] | group_by(.RuleID) |
+                map({rule: .[0].RuleID, count: length})
+              )
+            }' > reports/gitleaks-summary.json
+
+          cat reports/gitleaks-summary.json
+
+          echo "## Gitleaks Security Scan" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat reports/gitleaks-summary.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Archivage des statistiques Gitleaks
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-security-report
+          path: reports/gitleaks-summary.json
+          retention-days: 14
+          if-no-files-found: error
