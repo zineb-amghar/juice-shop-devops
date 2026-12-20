@@ -16,7 +16,7 @@ jobs:
 
     steps:
       - name: Recuperation du code source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           persist-credentials: false
 
@@ -40,7 +40,7 @@ jobs:
 
     steps:
       - name: Recuperation du code et historique Git
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -100,9 +100,73 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Archivage des statistiques Gitleaks
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: gitleaks-security-report
           path: reports/gitleaks-summary.json
+          retention-days: 14
+          if-no-files-found: error
+
+  npm-audit-scan:
+    name: npm Audit Security Scan
+    needs: source-verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Recuperation du code source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Configuration de Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22.20.0'
+
+      - name: Configuration de npm
+        run: npm install -g npm@10.9.3
+
+      - name: Verification des versions
+        run: |
+          node --version
+          npm --version
+
+      - name: Verification du fichier lock
+        run: test -f package-lock.json
+
+      - name: Analyse npm audit
+        run: |
+          mkdir -p reports
+          audit_status=0
+
+          npm audit --package-lock-only --json \
+            > reports/npm-audit-report.json || audit_status=$?
+
+          jq -e '.metadata.vulnerabilities | .total | numbers' \
+            reports/npm-audit-report.json > /dev/null
+
+          if [ "$audit_status" -gt 1 ]; then
+            exit "$audit_status"
+          fi
+
+      - name: Resume des resultats
+        run: |
+          jq '.metadata.vulnerabilities' \
+            reports/npm-audit-report.json
+
+          echo "## npm Audit Security Scan" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+
+          jq '.metadata.vulnerabilities' \
+            reports/npm-audit-report.json >> "$GITHUB_STEP_SUMMARY"
+
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Archivage du rapport npm audit
+        uses: actions/upload-artifact@v5
+        with:
+          name: npm-audit-security-report
+          path: reports/npm-audit-report.json
           retention-days: 14
           if-no-files-found: error
