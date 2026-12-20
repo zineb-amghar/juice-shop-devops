@@ -1,0 +1,487 @@
+{
+    "info":  {
+                 "_postman_id":  "097df5bd-163e-4843-b784-a0c320d03972",
+                 "name":  "Juice Shop - Tests AppSec Final",
+                 "description":  "Collection de Fatima adaptée pour Newman et Jenkins. Tests API locaux uniquement. Identifiants de test injectés à l’exécution. Résultats à valider.",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "item":  [
+                 {
+                     "name":  "Auth",
+                     "item":  [
+                                  {
+                                      "name":  "POST Créer compte",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Creation ou compte deja existant\", () =\u003e {",
+                                                                                    "    pm.expect([201, 400]).to.include(pm.response.code);",
+                                                                                    "});",
+                                                                                    "pm.test(\"Creation valide ou doublon email confirme\", () =\u003e {",
+                                                                                    "    const data = pm.response.json();",
+                                                                                    "    if (pm.response.code === 201) {",
+                                                                                    "        pm.expect(data.status).to.eql(\"success\");",
+                                                                                    "    } else {",
+                                                                                    "        pm.expect(pm.response.code).to.eql(400);",
+                                                                                    "        pm.expect(data.message).to.eql(\"Validation error\");",
+                                                                                    "        pm.expect(data.errors).to.be.an(\"array\");",
+                                                                                    "        pm.expect(data.errors.some(e =\u003e e.field === \"email\" \u0026\u0026 e.message === \"email must be unique\")).to.eql(true);",
+                                                                                    "    }",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"passwordRepeat\": \"{{testPassword}}\",\n  \"securityQuestion\": {\n    \"id\": 1\n  },\n  \"securityAnswer\": \"{{testSecurityAnswer}}\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               },
+                                                      "url":  "{{baseUrl}}/api/Users",
+                                                      "auth":  {
+                                                                   "type":  "noauth"
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ]
+                                  },
+                                  {
+                                      "name":  "POST Login",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.environment.unset(\"token\");",
+                                                                                    "pm.environment.unset(\"basketId\");"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Login reussi (200)\", () =\u003e pm.response.to.have.status(200));",
+                                                                                    "if (pm.response.code === 200) {",
+                                                                                    "    const auth = pm.response.json().authentication || {};",
+                                                                                    "    pm.test(\"Token present\", () =\u003e pm.expect(auth.token).to.be.a(\"string\").and.not.empty);",
+                                                                                    "    pm.test(\"Identifiant panier present\", () =\u003e pm.expect(Number(auth.bid)).to.be.above(0));",
+                                                                                    "    if (typeof auth.token === \"string\" \u0026\u0026 auth.token \u0026\u0026 Number(auth.bid) \u003e 0) {",
+                                                                                    "        pm.environment.set(\"token\", auth.token);",
+                                                                                    "        pm.environment.set(\"basketId\", String(auth.bid));",
+                                                                                    "    }",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               },
+                                                      "url":  "{{baseUrl}}/rest/user/login",
+                                                      "auth":  {
+                                                                   "type":  "noauth"
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "GET Liste des produits",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Status 200\", () =\u003e pm.response.to.have.status(200));\n\npm.test(\"Réponse en sous le seuil configure\", () =\u003e\n  pm.expect(pm.response.responseTime).to.be.below(Number(pm.variables.get(\"maxResponseTime\"))));\n\npm.test(\"La liste des produits est présente\", () =\u003e {\n  const json = pm.response.json();\n  pm.expect(json.data).to.be.an(\"array\");\n  pm.expect(json.data.length).to.be.above(0);\n});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  "{{baseUrl}}/api/Products",
+                                     "description":  "This is a GET request and it is used to \"get\" data from an endpoint. There is no request body for a GET request, but you can use query parameters to help specify the resource you want data on (e.g., in this request, we have `id=1`).\n\nA successful GET response will have a `200 OK` status, and should include some kind of response body - for example, HTML web content or JSON data.",
+                                     "auth":  {
+                                                  "type":  "noauth"
+                                              }
+                                 },
+                     "response":  [
+
+                                  ]
+                 },
+                 {
+                     "name":  "GET Produits sans authentification",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "",
+                                                                   "pm.test(\"API accessible sans authentification\", () =\u003e {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Liste des produits disponible\", () =\u003e {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    pm.expect(json.data).to.be.an(\"array\");",
+                                                                   "    pm.expect(json.data.length).to.be.above(0);",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Réponse valide JSON\", () =\u003e {",
+                                                                   "    pm.response.to.be.json;",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Temps de réponse acceptable\", () =\u003e {",
+                                                                   "    pm.expect(pm.response.responseTime).to.be.below(Number(pm.variables.get(\"maxResponseTime\")));",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Structure de la réponse correcte\", () =\u003e {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    pm.expect(json).to.have.property(\"status\", \"success\");",
+                                                                   "    pm.expect(json).to.have.property(\"data\");",
+                                                                   "",
+                                                                   "    if (json.data.length \u003e 0) {",
+                                                                   "        pm.expect(json.data[0]).to.include.all.keys(",
+                                                                   "            \u0027id\u0027, \u0027name\u0027, \u0027description\u0027, \u0027price\u0027, \u0027deluxePrice\u0027,",
+                                                                   "            \u0027image\u0027, \u0027alternateImages\u0027, \u0027createdAt\u0027, \u0027updatedAt\u0027, \u0027deletedAt\u0027",
+                                                                   "        );",
+                                                                   "    }",
+                                                                   "});",
+                                                                   ""
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  "{{baseUrl}}/api/Products",
+                                     "auth":  {
+                                                  "type":  "noauth"
+                                              }
+                                 },
+                     "response":  [
+
+                                  ]
+                 },
+                 {
+                     "name":  "GET Produits avec authentification",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"API retourne 200 avec Bearer Token\", () =\u003e {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"La liste des produits est disponible\", () =\u003e {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    pm.expect(json.data).to.be.an(\"array\");",
+                                                                   "    pm.expect(json.data.length).to.be.above(0);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  "{{baseUrl}}/api/Products"
+                                 },
+                     "response":  [
+
+                                  ]
+                 },
+                 {
+                     "name":  "GET Consulter le panier",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Accès autorisé avec authentification (200)\", () =\u003e {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Réponse JSON valide\", () =\u003e {",
+                                                                   "    pm.response.to.be.json;",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Statut success\", () =\u003e {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    pm.expect(json.status).to.eql(\"success\");",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  "{{baseUrl}}/rest/basket/{{basketId}}"
+                                 },
+                     "response":  [
+
+                                  ]
+                 },
+                 {
+                     "name":  "GET Liste des questions de sécurité",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "",
+                                                                   "pm.test(\"Status code is 200\", function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Response status is success\", function () {",
+                                                                   "    const jsonData = pm.response.json();",
+                                                                   "    pm.expect(jsonData.status).to.eql(\"success\");",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Security questions data is a non-empty array\", function () {",
+                                                                   "    const jsonData = pm.response.json();",
+                                                                   "    pm.expect(jsonData.data).to.be.an(\"array\").that.is.not.empty;",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Each security question has a valid ID and question\", function () {",
+                                                                   "    const jsonData = pm.response.json();",
+                                                                   "",
+                                                                   "    jsonData.data.forEach(function (item) {",
+                                                                   "        pm.expect(item.id).to.be.a(\"number\").and.above(0);",
+                                                                   "        pm.expect(item.question).to.be.a(\"string\").and.not.empty;",
+                                                                   "    });",
+                                                                   "});",
+                                                                   ""
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  "{{baseUrl}}/api/SecurityQuestions",
+                                     "auth":  {
+                                                  "type":  "noauth"
+                                              }
+                                 },
+                     "response":  [
+
+                                  ]
+                 },
+                 {
+                     "name":  "GET Vérifier le produit 1",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "",
+                                                                   "pm.test(\"Status code is 200\", function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Response status is success\", function () {",
+                                                                   "    const jsonData = pm.response.json();",
+                                                                   "    pm.expect(jsonData.status).to.eql(\"success\");",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Product ID is 1\", function () {",
+                                                                   "    const jsonData = pm.response.json();",
+                                                                   "    pm.expect(jsonData.data.id).to.eql(1);",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Product name is valid\", function () {",
+                                                                   "    const jsonData = pm.response.json();",
+                                                                   "    pm.expect(jsonData.data.name).to.be.a(\"string\").and.not.empty;",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Product price is a positive number\", function () {",
+                                                                   "    const jsonData = pm.response.json();",
+                                                                   "    pm.expect(jsonData.data.price).to.be.a(\"number\");",
+                                                                   "    pm.expect(jsonData.data.price).to.be.above(0);",
+                                                                   "});",
+                                                                   ""
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  "{{baseUrl}}/api/Products/1",
+                                     "auth":  {
+                                                  "type":  "noauth"
+                                              }
+                                 },
+                     "response":  [
+
+                                  ]
+                 },
+                 {
+                     "name":  "GET Vérifier le profil utilisateur",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Status code is 200\", function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Profile endpoint returns user object\", function () {",
+                                                                   "    const jsonData = pm.response.json();",
+                                                                   "    pm.expect(jsonData.user).to.be.an(\"object\");",
+                                                                   "});",
+                                                                   "pm.test(\"Profil du compte de test\", () =\u003e {",
+                                                                   "    pm.expect(pm.response.json().user.email === pm.variables.get(\"testEmail\")).to.eql(true);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "header":  [
+                                                    {
+                                                        "key":  "Cookie",
+                                                        "value":  "token={{token}}",
+                                                        "type":  "text"
+                                                    }
+                                                ],
+                                     "url":  "{{baseUrl}}/rest/user/whoami",
+                                     "method":  "GET"
+                                 },
+                     "response":  [
+
+                                  ]
+                 },
+                 {
+                     "name":  "GET Consulter le panier sans authentification",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Accès refusé sans authentification (401)\", () =\u003e {",
+                                                                   "    pm.response.to.have.status(401);",
+                                                                   "});",
+                                                                   "",
+                                                                   "pm.test(\"Message Unauthorized présent\", () =\u003e {",
+                                                                   "    pm.expect(pm.response.text()).to.include(\"No Authorization header was found\");",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  "{{baseUrl}}/rest/basket/{{basketId}}",
+                                     "auth":  {
+                                                  "type":  "noauth"
+                                              }
+                                 },
+                     "response":  [
+
+                                  ]
+                 }
+             ],
+    "variable":  [
+                     {
+                         "key":  "maxResponseTime",
+                         "value":  "5000"
+                     }
+                 ]
+}
