@@ -170,3 +170,88 @@ jobs:
           path: reports/npm-audit-report.json
           retention-days: 14
           if-no-files-found: error
+
+  semgrep-scan:
+    name: Semgrep SAST Security Scan
+    needs: source-verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      SEMGREP_SEND_METRICS: "off"
+
+    steps:
+      - name: Recuperation du code source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Configuration de Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Installation de Semgrep
+        run: |
+          python -m pip install semgrep==1.189.0
+          semgrep --version
+
+      - name: Validation des regles Semgrep
+        run: |
+          semgrep scan \
+            --config p/security-audit \
+            --validate \
+            --metrics=off
+
+      - name: Analyse SAST du code source
+        run: |
+          mkdir -p reports
+
+          semgrep scan \
+            --config p/security-audit \
+            --metrics=off \
+            --strict \
+            --json \
+            --output "$RUNNER_TEMP/semgrep-report.json" \
+            routes lib frontend
+
+          jq -e '.results | arrays' \
+            "$RUNNER_TEMP/semgrep-report.json" > /dev/null
+
+      - name: Resume des resultats
+        run: |
+          jq '{
+            total_findings: (.results | length),
+            by_severity: (
+              .results |
+              group_by(.extra.severity) |
+              map({
+                severity: .[0].extra.severity,
+                count: length
+              })
+            ),
+            findings: [
+              .results[] | {
+                rule: .check_id,
+                file: .path,
+                line: .start.line,
+                severity: .extra.severity
+              }
+            ]
+          }' "$RUNNER_TEMP/semgrep-report.json" \
+            > reports/semgrep-summary.json
+
+          cat reports/semgrep-summary.json
+
+          echo "## Semgrep SAST Security Scan" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat reports/semgrep-summary.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Archivage du rapport Semgrep
+        uses: actions/upload-artifact@v5
+        with:
+          name: semgrep-security-report
+          path: reports/semgrep-summary.json
+          retention-days: 14
+          if-no-files-found: error
