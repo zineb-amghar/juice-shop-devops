@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -27,6 +26,8 @@ pipeline {
                 echo 'Connexion Jenkins-GitHub reussie'
                 sh 'git rev-parse HEAD'
                 sh 'test -f package.json'
+                stash name: 'newman-inputs', includes: 'tests-appsec/postman/juice-shop-newman-safe.postman_collection.json,tests-appsec/postman/Juice Shop Local.postman_environment.json'
+                echo 'Fichiers Postman sauvegardes'
             }
         }
 
@@ -115,7 +116,8 @@ pipeline {
 
             steps {
                 deleteDir()
-                checkout scm
+                unstash 'newman-inputs'
+                echo 'Fichiers Postman recuperes sans clonage Git'
 
                 echo 'Verification de Newman'
 
@@ -139,6 +141,7 @@ pipeline {
 
                     $container = "juice-shop-ci-$env:BUILD_NUMBER"
                     $port = 3100
+                    $containerStarted = $false
 
                     try {
                         podman run -d --name $container `
@@ -149,6 +152,7 @@ pipeline {
                             throw "Impossible de demarrer Juice Shop"
                         }
 
+                        $containerStarted = $true
                         $baseUrl = "http://127.0.0.1:$port"
                         $ready = $false
 
@@ -265,7 +269,9 @@ pipeline {
                         Remove-Item "reports/newman/newman-raw.xml" `
                             -Force -ErrorAction SilentlyContinue
 
-                        podman rm -f $container 2>$null | Out-Null
+                        if ($containerStarted) {
+                            podman rm -f $container 2>$null | Out-Null
+                        }
                     }
                 '''
             }
