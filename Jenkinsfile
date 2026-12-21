@@ -293,6 +293,108 @@ pipeline {
                 }
             }
         }
+
+        stage('OWASP ZAP Baseline') {
+            agent { label 'windows-podman' }
+            options {
+                timeout(time: 20, unit: 'MINUTES')
+                skipDefaultCheckout()
+            }
+            steps {
+                powershell '''
+                    $ErrorActionPreference = "Stop"
+                    $suffix = "$env:BUILD_NUMBER-$([guid]::NewGuid().ToString('N').Substring(0,8))"
+                    $network = "zap-net-$suffix"
+                    $target = "juice-zap-$suffix"
+                    $scanner = "zap-scan-$suffix"
+                    $volume = "zap-reports-$suffix"
+                    $zapImage = "ghcr.io/zaproxy/zaproxy:stable"
+                    $juiceImage = "docker.io/bkimminich/juice-shop:latest"
+                    $reportDir = Join-Path (Get-Location).Path "reports/zap"
+
+                    function Invoke-Podman {
+                        & podman @args
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Erreur Podman : $($args[0])"
+                        }
+                    }
+
+                    if (Test-Path $reportDir) {
+                        Remove-Item $reportDir -Recurse -Force
+                    }
+                    New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
+                    $networkCreated = $false
+                    $volumeCreated = $false
+                    $targetCreated = $false
+                    $scannerCreated = $false
+                    try {
+                        Invoke-Podman network create --internal $network
+                        $networkCreated = $true
+                        Invoke-Podman volume create $volume
+                        $volumeCreated = $true
+                        Invoke-Podman run -d --name $target --network $network --pull=never $juiceImage
+                        $targetCreated = $true
+                        $targetUrl = "http://${target}:3000"
+                        $ready = $false
+                        for ($i = 0; $i -lt 30; $i++) {
+                            $httpCode = podman run --rm --network $network --pull=never $zapImage curl -s -o /dev/null -w "%{http_code}" --max-time 5 $targetUrl
+                            if ($LASTEXITCODE -eq 0 -and $httpCode -eq "200") {
+                                $ready = $true
+                                break
+                            }
+                            Start-Sleep -Seconds 3
+                        }
+                        if (!$ready) { throw "Juice Shop indisponible pour ZAP" }
+
+                        Invoke-Podman create --name $scanner --network $network --pull=never -v "${volume}:/zap/wrk:U" $zapImage zap-baseline.py -t $targetUrl -m 1 -T 5 -r zap-report.html -J zap-report.json
+                        $scannerCreated = $true
+                        podman start -a $scanner
+                        $attachStatus = $LASTEXITCODE
+                        $state = Invoke-Podman inspect --format '{{.State.Status}}' $scanner
+                        if ($state -ne 'exited') { throw "Scan ZAP non termine" }
+                        $zapStatus = [int](Invoke-Podman inspect --format '{{.State.ExitCode}}' $scanner)
+                        Write-Host "Code ZAP : $zapStatus ; code attachement : $attachStatus"
+                        if ($zapStatus -notin @(0,1,2) -or $attachStatus -notin @(0,1,2)) {
+                            throw "Erreur technique ZAP"
+                        }
+                        Invoke-Podman cp "${scanner}:/zap/wrk/zap-report.html" "$reportDir/zap-report.html"
+                        Invoke-Podman cp "${scanner}:/zap/wrk/zap-report.json" "$reportDir/zap-report.json"
+                        $report = Get-Content "$reportDir/zap-report.json" -Raw | ConvertFrom-Json
+                        if (!$report.site -or !(Get-Item "$reportDir/zap-report.html").Length) {
+                            throw "Rapports ZAP invalides"
+                        }
+                        $alerts = @($report.site | ForEach-Object { $_.alerts } | Where-Object { $_ -ne $null })
+                        Write-Host "RESULTATS OWASP ZAP : $($alerts.Count) alertes"
+                        foreach ($risk in @(3,2,1,0)) {
+                            $count = @($alerts | Where-Object { $_.riskcode -eq $risk }).Count
+                            Write-Host "Risque $risk : $count"
+                        }
+                        $alerts | Select-Object alert,riskdesc,count | Format-Table -AutoSize
+                    } finally {
+                        $cleanupFailed = $false
+                        if ($scannerCreated) {
+                            podman rm -f $scanner | Out-Null
+                            if ($LASTEXITCODE -ne 0) { $cleanupFailed = $true }
+                        }
+                        if ($targetCreated) {
+                            podman rm -f $target | Out-Null
+                            if ($LASTEXITCODE -ne 0) { $cleanupFailed = $true }
+                        }
+                        if ($volumeCreated) {
+                            podman volume rm $volume | Out-Null
+                            if ($LASTEXITCODE -ne 0) { $cleanupFailed = $true }
+                        }
+                        if ($networkCreated) {
+                            podman network rm $network | Out-Null
+                            if ($LASTEXITCODE -ne 0) { $cleanupFailed = $true }
+                        }
+                        if ($cleanupFailed) { throw "Nettoyage ZAP incomplet" }
+                    }
+                    exit 0
+                '''
+                archiveArtifacts artifacts: 'reports/zap/zap-report.html,reports/zap/zap-report.json', fingerprint: true
+            }
+        }
     }
 
     post {
