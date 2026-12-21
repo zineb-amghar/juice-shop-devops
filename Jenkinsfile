@@ -293,175 +293,6 @@ pipeline {
                 }
             }
         }
-                stage('Analyse DAST Nuclei') {
-            agent { label 'windows-podman' }
-
-            options {
-                timeout(time: 15, unit: 'MINUTES')
-                skipDefaultCheckout()
-            }
-
-            steps {
-                powershell '''
-                    $ErrorActionPreference = "Stop"
-
-                    $suffix = "$env:BUILD_NUMBER-$([guid]::NewGuid().ToString('N').Substring(0,8))"
-                    $network = "nuclei-net-$suffix"
-                    $target = "juice-nuclei-$suffix"
-                    $scanner = "nuclei-scan-$suffix"
-
-                    $image = "docker.io/projectdiscovery/nuclei:latest"
-                    $juiceImage = "docker.io/bkimminich/juice-shop:latest"
-                    $reportDir = Join-Path (Get-Location).Path "reports/nuclei"
-
-                    function Invoke-Podman {
-                        & podman @args
-                        if ($LASTEXITCODE -ne 0) {
-                            throw "Erreur Podman : $($args[0])"
-                        }
-                    }
-
-                    if (Test-Path $reportDir) {
-                        Remove-Item $reportDir -Recurse -Force
-                    }
-
-                    New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
-
-                    Invoke-Podman volume inspect nuclei-templates | Out-Null
-
-                    $networkCreated = $false
-                    $targetCreated = $false
-                    $scannerCreated = $false
-
-                    try {
-                        Invoke-Podman network create --internal $network
-                        $networkCreated = $true
-
-                        Invoke-Podman run -d --name $target --network $network --pull=never $juiceImage
-                        $targetCreated = $true
-
-                        $targetUrl = "http://${target}:3000"
-                        $ready = $false
-
-                        for ($i = 0; $i -lt 30; $i++) {
-                            $httpCode = podman run --rm --network $network --pull=never ghcr.io/zaproxy/zaproxy:stable curl -s -o /dev/null -w "%{http_code}" --max-time 5 $targetUrl
-
-                            if ($LASTEXITCODE -eq 0 -and $httpCode -eq "200") {
-                                $ready = $true
-                                break
-                            }
-
-                            Start-Sleep -Seconds 3
-                        }
-
-                        if (!$ready) {
-                            throw "Juice Shop indisponible pour Nuclei"
-                        }
-
-                        Invoke-Podman create --name $scanner --network $network --pull=never -v nuclei-templates:/root/nuclei-templates:ro $image -u $targetUrl -t /root/nuclei-templates/http -tags tech,headers -pt http -etags intrusive,dos,fuzz,bruteforce -dut -duc -ni -dr -rl 10 -c 5 -stats -jsonl -omit-raw -omit-template -nc -o /tmp/nuclei-report.jsonl
-
-                        $scannerCreated = $true
-
-                        podman start -a $scanner
-                        $attachStatus = $LASTEXITCODE
-
-                        $state = Invoke-Podman inspect --format '{{.State.Status}}' $scanner
-
-                        if ($state -ne "exited") {
-                            throw "Scan Nuclei non termine"
-                        }
-
-                        $scanStatus = [int](Invoke-Podman inspect --format '{{.State.ExitCode}}' $scanner)
-
-                        if ($scanStatus -ne 0 -or $attachStatus -ne 0) {
-                            throw "Erreur technique Nuclei"
-                        }
-
-                        Invoke-Podman logs $scanner 2>&1 |
-                            Out-File "$reportDir/nuclei-scan.log" -Encoding utf8
-
-                        $log = Get-Content "$reportDir/nuclei-scan.log" -Raw
-
-                        if ($log -notmatch "Scan completed") {
-                            throw "Fin du scan Nuclei non confirmee"
-                        }
-
-                        $reportFile = "$reportDir/nuclei-report.jsonl"
-
-                        podman cp "${scanner}:/tmp/nuclei-report.jsonl" $reportFile
-
-                        if ($LASTEXITCODE -ne 0) {
-                            if ($log -match "No results found|0 matches found") {
-                                New-Item -ItemType File -Path $reportFile -Force | Out-Null
-                            } else {
-                                throw "Rapport Nuclei introuvable"
-                            }
-                        }
-
-                        $results = @(Get-Content $reportFile |
-                            Where-Object { $_.Trim() } |
-                            ForEach-Object { $_ | ConvertFrom-Json })
-
-                        Write-Host "================================"
-                        Write-Host "RESULTATS NUCLEI"
-                        Write-Host "================================"
-                        Write-Host "Total : $($results.Count)"
-
-                        foreach ($severity in @("critical","high","medium","low","info")) {
-                            $count = @($results | Where-Object {
-                                $_.info.severity -eq $severity
-                            }).Count
-
-                            Write-Host "${severity} : $count"
-                        }
-
-                        $summary = @{
-                            scanner = "Nuclei"
-                            build = $env:BUILD_NUMBER
-                            total = $results.Count
-                            critical = @($results | Where-Object { $_.info.severity -eq "critical" }).Count
-                            high = @($results | Where-Object { $_.info.severity -eq "high" }).Count
-                            medium = @($results | Where-Object { $_.info.severity -eq "medium" }).Count
-                            low = @($results | Where-Object { $_.info.severity -eq "low" }).Count
-                            info = @($results | Where-Object { $_.info.severity -eq "info" }).Count
-                        }
-
-                        $summary | ConvertTo-Json |
-                            Set-Content "$reportDir/nuclei-summary.json" -Encoding UTF8
-
-                    } finally {
-                        $cleanupFailed = $false
-
-                        if ($scannerCreated) {
-                            podman rm -f $scanner | Out-Null
-                            if ($LASTEXITCODE -ne 0) { $cleanupFailed = $true }
-                        }
-
-                        if ($targetCreated) {
-                            podman rm -f $target | Out-Null
-                            if ($LASTEXITCODE -ne 0) { $cleanupFailed = $true }
-                        }
-
-                        if ($networkCreated) {
-                            podman network rm $network | Out-Null
-                            if ($LASTEXITCODE -ne 0) { $cleanupFailed = $true }
-                        }
-
-                        if ($cleanupFailed) {
-                            throw "Nettoyage Nuclei incomplet"
-                        }
-                    }
-
-                    exit 0
-                '''
-
-                archiveArtifacts(
-                    artifacts: 'reports/nuclei/*',
-                    fingerprint: true
-                )
-            }
-        }
-
         stage('OWASP ZAP Baseline') {
             agent { label 'windows-podman' }
             options {
@@ -561,6 +392,192 @@ pipeline {
                     exit 0
                 '''
                 archiveArtifacts artifacts: 'reports/zap/zap-report.html,reports/zap/zap-report.json', fingerprint: true
+            }
+        }
+
+        stage('Analyse DAST Nuclei') {
+            agent { label 'windows-podman' }
+
+            options {
+                timeout(time: 15, unit: 'MINUTES')
+                skipDefaultCheckout()
+            }
+
+            steps {
+                powershell '''
+                    $ErrorActionPreference = "Stop"
+
+                    $suffix = "$env:BUILD_NUMBER-$([guid]::NewGuid().ToString('N').Substring(0,8))"
+                    $network = "nuclei-net-$suffix"
+                    $target = "juice-nuclei-$suffix"
+                    $scanner = "nuclei-scan-$suffix"
+
+                    $image = "docker.io/projectdiscovery/nuclei:latest"
+                    $juiceImage = "docker.io/bkimminich/juice-shop:latest"
+                    $reportDir = Join-Path (Get-Location).Path "reports/nuclei"
+
+                    function Invoke-Podman {
+                        & podman @args
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Erreur Podman : $($args[0])"
+                        }
+                    }
+
+                    if (Test-Path $reportDir) {
+                        Remove-Item $reportDir -Recurse -Force
+                    }
+
+                    New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
+
+                    Invoke-Podman volume inspect nuclei-templates | Out-Null
+
+                    $networkCreated = $false
+                    $targetCreated = $false
+                    $scannerCreated = $false
+
+                    try {
+                        Invoke-Podman network create --internal $network
+                        $networkCreated = $true
+
+                        Invoke-Podman run -d --name $target --network $network --pull=never $juiceImage
+                        $targetCreated = $true
+
+                        $targetUrl = "http://${target}:3000"
+                        $ready = $false
+
+                        for ($i = 0; $i -lt 30; $i++) {
+                            $httpCode = podman run --rm --network $network --pull=never ghcr.io/zaproxy/zaproxy:stable curl -s -o /dev/null -w "%{http_code}" --max-time 5 $targetUrl
+
+                            if ($LASTEXITCODE -eq 0 -and $httpCode -eq "200") {
+                                $ready = $true
+                                break
+                            }
+
+                            Start-Sleep -Seconds 3
+                        }
+
+                        if (!$ready) {
+                            throw "Juice Shop indisponible pour Nuclei"
+                        }
+
+                        Invoke-Podman create --name $scanner --network $network --pull=never -v nuclei-templates:/root/nuclei-templates:ro $image -u $targetUrl -t /root/nuclei-templates/http -tags "tech,headers" -pt http -etags "intrusive,dos,fuzz,bruteforce" -dut -duc -ni -dr -rl 10 -c 5 -stats -jsonl -omit-raw -omit-template -nc -o /tmp/nuclei-report.jsonl
+
+                        $scannerCreated = $true
+
+                        podman start -a $scanner
+                        $attachStatus = $LASTEXITCODE
+
+                        $state = Invoke-Podman inspect --format '{{.State.Status}}' $scanner
+
+                        if ($state -ne "exited") {
+                            throw "Scan Nuclei non termine"
+                        }
+
+                        $scanStatus = [int](Invoke-Podman inspect --format '{{.State.ExitCode}}' $scanner)
+
+                        if ($scanStatus -ne 0 -or $attachStatus -ne 0) {
+                            throw "Erreur technique Nuclei"
+                        }
+                        # Capture native stderr without treating scanner diagnostics as fatal.
+                        $previousPreference = $ErrorActionPreference
+                        try {
+                            $ErrorActionPreference = "Continue"
+                            podman logs $scanner 2>&1 |
+                                ForEach-Object { $_.ToString() } |
+                                Out-File "$reportDir/nuclei-scan.log" -Encoding utf8
+                            $logsStatus = $LASTEXITCODE
+                        } finally {
+                            $ErrorActionPreference = $previousPreference
+                        }
+
+                        if ($logsStatus -ne 0) {
+                            throw "Impossible de recuperer les logs Nuclei"
+                        }
+
+                        $log = Get-Content "$reportDir/nuclei-scan.log" -Raw
+
+                        if ($log -notmatch "Scan completed") {
+                            throw "Fin du scan Nuclei non confirmee"
+                        }
+
+                        if ($log -match 'Could not read nuclei-ignore file') {
+                            Write-Warning "Configuration nuclei-ignore absente : couverture du scan a verifier"
+                        }
+
+                        $reportFile = "$reportDir/nuclei-report.jsonl"
+
+                        podman cp "${scanner}:/tmp/nuclei-report.jsonl" $reportFile
+
+                        if ($LASTEXITCODE -ne 0) {
+                            if ($log -match "No results found|0 matches found") {
+                                New-Item -ItemType File -Path $reportFile -Force | Out-Null
+                            } else {
+                                throw "Rapport Nuclei introuvable"
+                            }
+                        }
+
+                        $results = @(Get-Content $reportFile |
+                            Where-Object { $_.Trim() } |
+                            ForEach-Object { $_ | ConvertFrom-Json })
+
+                        Write-Host "================================"
+                        Write-Host "RESULTATS NUCLEI"
+                        Write-Host "================================"
+                        Write-Host "Total : $($results.Count)"
+
+                        foreach ($severity in @("critical","high","medium","low","info")) {
+                            $count = @($results | Where-Object {
+                                $_.info.severity -eq $severity
+                            }).Count
+
+                            Write-Host "${severity} : $count"
+                        }
+
+                        $summary = @{
+                            scanner = "Nuclei"
+                            build = $env:BUILD_NUMBER
+                            ignoreConfigMissing = ($log -match "Could not read nuclei-ignore file")
+                            total = $results.Count
+                            critical = @($results | Where-Object { $_.info.severity -eq "critical" }).Count
+                            high = @($results | Where-Object { $_.info.severity -eq "high" }).Count
+                            medium = @($results | Where-Object { $_.info.severity -eq "medium" }).Count
+                            low = @($results | Where-Object { $_.info.severity -eq "low" }).Count
+                            info = @($results | Where-Object { $_.info.severity -eq "info" }).Count
+                        }
+
+                        $summary | ConvertTo-Json |
+                            Set-Content "$reportDir/nuclei-summary.json" -Encoding UTF8
+
+                    } finally {
+                        $cleanupFailed = $false
+
+                        if ($scannerCreated) {
+                            podman rm -f $scanner | Out-Null
+                            if ($LASTEXITCODE -ne 0) { $cleanupFailed = $true }
+                        }
+
+                        if ($targetCreated) {
+                            podman rm -f $target | Out-Null
+                            if ($LASTEXITCODE -ne 0) { $cleanupFailed = $true }
+                        }
+
+                        if ($networkCreated) {
+                            podman network rm $network | Out-Null
+                            if ($LASTEXITCODE -ne 0) { $cleanupFailed = $true }
+                        }
+
+                        if ($cleanupFailed) {
+                            throw "Nettoyage Nuclei incomplet"
+                        }
+                    }
+
+                    exit 0
+                '''
+
+                archiveArtifacts(
+                    artifacts: 'reports/nuclei/*',
+                    fingerprint: true
+                )
             }
         }
     }
