@@ -71,3 +71,23 @@ config/*.yml
 # Misc
 .playwright-mcp/
 cypress/screenshots/
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Terraform caches & state (do not commit secrets or local state)
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+.terraform.tfstate.lock.info
+
+# Local archives, temporary payloads & generated reports
+*.tar
+*.tar.gz
+reports/
+discord-payload.json
+.env
+.env.*
