@@ -25,7 +25,14 @@ pipeline {
             steps {
                 echo 'Connexion Jenkins-GitHub reussie'
                 sh 'git rev-parse HEAD'
-                sh 'test -f package.json'
+                sh 'test -f package.json && test -f Dockerfile.devsecops'
+                script {
+                    env.SOURCE_REVISION = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+                    env.JUICE_IMAGE = "localhost/juice-shop:ci-${env.BUILD_NUMBER}-${env.SOURCE_REVISION.take(12)}"
+                }
+                sh 'git archive --format=tar.gz -o devsecops-source.tar.gz HEAD'
+                stash name: 'build-source', includes: 'devsecops-source.tar.gz'
+                sh 'rm -f devsecops-source.tar.gz'
                 stash name: 'newman-inputs', includes: 'tests-appsec/postman/juice-shop-newman-safe.postman_collection.json,tests-appsec/postman/Juice Shop Local.postman_environment.json'
                 echo 'Fichiers Postman sauvegardes'
             }
@@ -34,6 +41,42 @@ pipeline {
         stage('Initialisation DevSecOps') {
             steps {
                 echo 'Pipeline DevSecOps initialisee'
+            }
+        }
+
+        stage('Construction image personnalisee') {
+            agent { label 'windows-podman' }
+            options {
+                timeout(time: 45, unit: 'MINUTES')
+                skipDefaultCheckout()
+            }
+            steps {
+                deleteDir()
+                unstash 'build-source'
+                powershell '''
+                    $ErrorActionPreference = "Stop"
+                    New-Item -ItemType Directory -Path source -Force | Out-Null
+                    tar.exe -xzf devsecops-source.tar.gz -C source
+                    if ($LASTEXITCODE -ne 0) { throw "Extraction source impossible" }
+                    Remove-Item devsecops-source.tar.gz -Force
+                    $date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+                    $previousPreference = $ErrorActionPreference
+                    try {
+                        $ErrorActionPreference = "Continue"
+                        podman build --pull=never --build-arg "VCS_REF=$env:SOURCE_REVISION" --build-arg "BUILD_DATE=$date" -t $env:JUICE_IMAGE -f source/Dockerfile.devsecops source
+                        $buildStatus = $LASTEXITCODE
+                    } finally {
+                        $ErrorActionPreference = $previousPreference
+                    }
+                    if ($buildStatus -ne 0) { throw "Construction Podman en echec" }
+                    $id = podman image inspect --format '{{.Id}}' $env:JUICE_IMAGE
+                    if ($LASTEXITCODE -ne 0 -or !$id) { throw "Image introuvable" }
+                    $user = podman image inspect --format '{{.Config.User}}' $env:JUICE_IMAGE
+                    if ($LASTEXITCODE -ne 0 -or $user -ne '65532') { throw "Utilisateur image inattendu" }
+                    @{ image = $env:JUICE_IMAGE; imageId = $id; revision = $env:SOURCE_REVISION; user = $user } | ConvertTo-Json | Set-Content image-metadata.json -Encoding UTF8
+                    Write-Host "Image construite : $env:JUICE_IMAGE ($id)"
+                '''
+                archiveArtifacts artifacts: 'image-metadata.json', fingerprint: true
             }
         }
 
@@ -54,14 +97,26 @@ pipeline {
 
                 bat 'podman run --rm docker.io/aquasec/trivy:latest --version'
 
-                bat '''
-                    podman run --rm ^
-                    -v trivy-cache:/root/.cache/ ^
-                    docker.io/aquasec/trivy:latest image ^
-                    --severity HIGH,CRITICAL ^
-                    --exit-code 0 ^
-                    --format json ^
-                    docker.io/bkimminich/juice-shop:latest > trivy-report.json
+                powershell '''
+                    $ErrorActionPreference = "Stop"
+                    $archive = Join-Path (Get-Location).Path "juice-shop-ci.tar"
+                    $mountPath = (Get-Location).Path.Replace([char]92, [char]47)
+                    Remove-Item trivy-report.json -Force -ErrorAction SilentlyContinue
+                    try {
+                        podman save --format docker-archive -o $archive $env:JUICE_IMAGE
+                        if ($LASTEXITCODE -ne 0) { throw "Export image impossible" }
+                        $previousPreference = $ErrorActionPreference
+                        try {
+                            $ErrorActionPreference = "Continue"
+                            podman run --rm -v trivy-cache:/root/.cache/ -v "${mountPath}:/reports:ro" docker.io/aquasec/trivy:latest image --input /reports/juice-shop-ci.tar --scanners vuln --severity HIGH,CRITICAL --exit-code 0 --format json | Out-File -Encoding utf8 trivy-report.json
+                            $scanStatus = $LASTEXITCODE
+                        } finally {
+                            $ErrorActionPreference = $previousPreference
+                        }
+                        if ($scanStatus -ne 0) { throw "Scan Trivy en echec" }
+                    } finally {
+                        Remove-Item $archive -Force -ErrorAction SilentlyContinue
+                    }
                 '''
 
                 powershell '''
@@ -70,7 +125,7 @@ pipeline {
                     $report = Get-Content trivy-report.json -Raw |
                         ConvertFrom-Json
 
-                    if ($null -eq $report.SchemaVersion) {
+                    if ($report.SchemaVersion -ne 2 -or !$report.Results) {
                         throw "Rapport Trivy invalide"
                     }
 
@@ -146,7 +201,7 @@ pipeline {
                     try {
                         podman run -d --name $container `
                             -p "127.0.0.1:${port}:3000" `
-                            docker.io/bkimminich/juice-shop:latest
+                            --pull=never $env:JUICE_IMAGE
 
                         if ($LASTEXITCODE -ne 0) {
                             throw "Impossible de demarrer Juice Shop"
@@ -308,7 +363,7 @@ pipeline {
                     $scanner = "zap-scan-$suffix"
                     $volume = "zap-reports-$suffix"
                     $zapImage = "ghcr.io/zaproxy/zaproxy:stable"
-                    $juiceImage = "docker.io/bkimminich/juice-shop:latest"
+                    $juiceImage = $env:JUICE_IMAGE
                     $reportDir = Join-Path (Get-Location).Path "reports/zap"
 
                     function Invoke-Podman {
@@ -413,7 +468,7 @@ pipeline {
                     $scanner = "nuclei-scan-$suffix"
 
                     $image = "docker.io/projectdiscovery/nuclei:latest"
-                    $juiceImage = "docker.io/bkimminich/juice-shop:latest"
+                    $juiceImage = $env:JUICE_IMAGE
                     $reportDir = Join-Path (Get-Location).Path "reports/nuclei"
 
                     function Invoke-Podman {
