@@ -37,16 +37,20 @@ flowchart TD
     NUC --> J_ART
     JENK --> DISC["Notification Discord\n(credential discord-webhook)"]
 
-    subgraph K8S_BOX["Cible Kubernetes locale (préparée, outils kind/terraform à installer)"]
-        TF["Terraform (terraform-kind/)\n+ scripts/deploy.ps1"] --> KNS["Kind (provider Podman)\nNamespace: juice-shop"]
+    subgraph K8S_BOX["Kubernetes (préparé, bloqué par cgroupfs rootless)"]
+        TF["Terraform v1.17.3 (terraform-kind/)\nvalidate OK + scripts/deploy.ps1"] --> KNS["Kind v0.33.0 (provider Podman)\nNamespace: juice-shop (bloqué Delegate=yes)"]
         KNS --> SVC["Service ClusterIP: juice-shop:80\nport-forward 127.0.0.1:3202:80"]
-        SVC --> PROM["Prometheus\n/metrics"]
-        PROM --> GRAF["Grafana\n(Instance Status, RSS Memory, HTTP Rate)"]
+        SVC --> PROM_K["Prometheus (prometheus-k8s.yml)\npromtool OK"]
+    end
+
+    subgraph MON_BOX["Monitoring local actif (réseau Podman monitoring-net)"]
+        JSM["juice-shop-mon (devsecops-v2)\ninterne uniquement, sans port hôte"] --> PROM["Prometheus v3.2.1\n127.0.0.1:9090 (target UP)"]
+        PROM --> GRAF["Grafana OSS 11.5.2\n127.0.0.1:3001 (3 panels vérifiés)"]
     end
 ```
 
 ## Points de sécurité de l'architecture
-- **Exposition locale uniquement** : `127.0.0.1:8080` (Jenkins), `127.0.0.1:3000` (image officielle), `127.0.0.1:3200` (v1), `127.0.0.1:3201` (v2), `127.0.0.1:3100` (Newman CI), `127.0.0.1:3202` (Kubernetes).
-- **Réseaux Podman internes isolés (`--internal`)** pour OWASP ZAP et Nuclei.
+- **Exposition locale uniquement** : `127.0.0.1:8080` (Jenkins), `127.0.0.1:3000` (image officielle), `127.0.0.1:3200` (v1), `127.0.0.1:3201` (v2), `127.0.0.1:3100` (Newman CI), `127.0.0.1:9090` (Prometheus), `127.0.0.1:3001` (Grafana), `127.0.0.1:3202` (réservé Kubernetes port-forward).
+- **Réseaux Podman isolés** : `--internal` pour OWASP ZAP et Nuclei ; réseau bridge dédié `monitoring-net` pour `juice-shop-mon` (aucun port hôte exposé), Prometheus et Grafana.
 - **Image distroless non-root** (`USER 65532`) pour l'exécution runtime de Juice Shop.
 - **Secrets protégés** : `gitleaks --redact=100` (fingerprints uniquement transmis au Security Gate), credential Jenkins `discord-webhook` masqué (`set +x` et sortie redirigée).
