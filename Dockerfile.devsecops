@@ -12,8 +12,12 @@ ENV CYPRESS_INSTALL_BINARY=0
 
 COPY . /juice-shop
 
-# Install production and development dependencies
-RUN npm ci --include=dev
+# Install production and development dependencies (with retry for transient ECONNRESET/ETXTBSY in Podman)
+RUN npm_config_fetch_retries=5 \
+    npm_config_fetch_retry_mintimeout=5000 \
+    npm_config_fetch_retry_maxtimeout=60000 \
+    npm ci --include=dev --foreground-scripts \
+    || (sleep 3 && npm_config_fetch_retries=5 npm ci --include=dev --foreground-scripts)
 
 # Explicit backend compilation
 # The image build must fail if compilation fails

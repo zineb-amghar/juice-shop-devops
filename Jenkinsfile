@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+        timeout(time: 90, unit: 'MINUTES')
+    }
+
     parameters {
         booleanParam(
             name: 'TEST_FAILURE',
@@ -23,6 +28,11 @@ pipeline {
 
         stage('Verification du code source') {
             steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    retry(3) {
+                        checkout scm
+                    }
+                }
                 echo 'Connexion Jenkins-GitHub reussie'
                 sh 'git rev-parse HEAD'
                 sh 'test -f package.json && test -f Dockerfile.devsecops'
@@ -642,7 +652,8 @@ pipeline {
         always {
             script {
 
-                def status = currentBuild.currentResult
+                def status = currentBuild.currentResult ?: 'UNKNOWN'
+                def branch = env.GIT_BRANCH ?: 'riham-security'
 
                 echo "Statut du build : ${status}"
 
@@ -652,32 +663,56 @@ pipeline {
 Pipeline : ${env.JOB_NAME}
 Build : #${env.BUILD_NUMBER}
 Statut : ${status}
-Branche : ${env.GIT_BRANCH}"""
+Branche : ${branch}"""
                 ])
 
-                writeFile file: 'discord-payload.json', text: message
+                def sendDiscord = { String payload ->
+                    writeFile file: 'discord-payload.json', text: payload
+                    try {
+                        withCredentials([
+                            string(
+                                credentialsId: 'discord-webhook',
+                                variable: 'DISCORD_WEBHOOK'
+                            )
+                        ]) {
+                            sh '''
+                                set +x
+                                curl --fail --silent \
+                                    --retry 2 --retry-delay 3 \
+                                    --connect-timeout 10 --max-time 30 \
+                                    -H "Content-Type: application/json" \
+                                    --data-binary @discord-payload.json \
+                                    "$DISCORD_WEBHOOK" > /dev/null 2>&1
+                            '''
+                        }
+                        echo 'Notification Discord envoyee'
+                    } finally {
+                        sh 'rm -f discord-payload.json'
+                    }
+                }
 
                 try {
-                    withCredentials([
-                        string(
-                            credentialsId: 'discord-webhook',
-                            variable: 'DISCORD_WEBHOOK'
-                        )
-                    ]) {
-                        sh '''
-                            set +x
-                            curl --fail --silent \
-                                --max-time 30 \
-                                -H "Content-Type: application/json" \
-                                --data-binary @discord-payload.json \
-                                "$DISCORD_WEBHOOK" > /dev/null 2>&1
-                        '''
+                    if (env.WORKSPACE) {
+                        sendDiscord(message)
+                    } else {
+                        echo 'Workspace indisponible : envoi Discord via le noeud built-in'
+                        node('built-in') {
+                            sendDiscord(message)
+                        }
                     }
-
-                    echo 'Notification Discord envoyee'
-
                 } catch (Exception e) {
-                    echo 'Echec de la notification Discord'
+                    if (e.toString().contains('MissingContextVariableException')) {
+                        echo 'Contexte workspace manquant : tentative Discord sur le noeud built-in'
+                        try {
+                            node('built-in') {
+                                sendDiscord(message)
+                            }
+                        } catch (Exception fallbackError) {
+                            echo "Echec de la notification Discord (fallback) : ${fallbackError.getClass().getSimpleName()}"
+                        }
+                    } else {
+                        echo "Echec de la notification Discord : ${e.getClass().getSimpleName()}"
+                    }
                 }
             }
         }
