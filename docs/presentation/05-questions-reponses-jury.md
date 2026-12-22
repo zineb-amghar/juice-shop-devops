@@ -4,34 +4,29 @@
 Parce que Juice Shop est une application volontairement vulnérable utilisée comme cible académique. L'objectif du projet est de **détecter, mesurer et empêcher les régressions**, pas de supprimer les vulnérabilités pédagogiques.
 
 ### 2. Quelle est la différence entre votre Security Gate et un simple « exit 1 » des scanners ?
-Sur une application déjà vulnérable, un `exit 1` direct bloquerait 100 % des builds. Notre Security Gate Python compare chaque scan (Gitleaks, Semgrep, npm audit) à une **baseline** versionnée : il bloque uniquement les **nouveaux** secrets, les **nouveaux** findings Semgrep, les **nouveaux** advisories npm High/Critical et les **augmentations de sévérité**. La baseline porte le statut explicite `INITIAL_UNREVIEWED` pour indiquer qu'elle n'est pas encore formellement approuvée.
+Sur une application déjà vulnérable, un `exit 1` direct bloquerait 100 % des builds. Notre Security Gate Python compare chaque scan (Gitleaks, Semgrep, npm audit) à une **baseline** versionnée (`INITIAL_UNREVIEWED`) : il bloque uniquement les **nouveaux** secrets, les **nouveaux** findings Semgrep, les **nouveaux** advisories npm High/Critical et les **augmentations de sévérité**, et affiche explicitement les identifiants des nouveaux avis (`Advisory ID: 1253684`).
 
-### 3. Pourquoi 42 occurrences Trivy mais seulement 39 CVE uniques ?
-Une même CVE peut affecter plusieurs paquets ou occurrences distinctes dans l'arborescence de dépendances. Nous distinguons toujours les **occurrences** (42), les **identifiants CVE uniques** (39), les **alertes DAST** et les **erreurs techniques de scanner**.
+### 3. Pourquoi le Workflow #17 est-il rouge alors que les 8 scanners sont verts ?
+Parce que le **Security Gate a fonctionné exactement comme prévu** ! Il a détecté un **nouvel avis npm High** absent de la baseline : **`1253684`** (`GHSA-9239-v992-p74f`, `node-tar: Denial of service via unbounded memory allocation`, versions `tar 6.2.1` et `7.5.24`). Nous n'avons ni modifié la baseline ni lancé `npm audit fix`.
 
-### 4. Qu'apporte votre image personnalisée `Dockerfile.devsecops` ?
-- Construction **multi-stage** (`node:24` pour builder, puis `gcr.io/distroless/nodejs24-debian13` pour le runtime).
-- Exécution en utilisateur **non-root** (`USER 65532`), surface d'attaque réduite (pas de shell `sh`/`id` dans le runtime).
-- Hadolint passe de **11 alertes** (`Dockerfile` officiel) à **1 seul warning** (`DL3007` tag `:latest`).
-- Trivy Image descend de **61 occurrences** (51 HIGH, 10 CRITICAL sur le build CI 21) à **42 occurrences** (35 HIGH, 7 CRITICAL sur `devsecops-v2`).
+### 4. Comment expliquez-vous l'échec Semgrep du Workflow #16 ?
+Dans le Workflow #16 (`f338488bd`), Semgrep a retourné un code de sortie `2` (ce qui a sauté le Security Gate). Le commit `e817f76d3` améliore le diagnostic (affichage du code de sortie, validation JSON et résumé des erreurs sans masquer l'échec). Sur le Workflow #17 (`975883e02`), les **8 scanners dont Semgrep ont réussi**.
 
-### 5. GitHub Actions et Jenkins sont-ils chaînés séquentiellement ?
-Non. Actuellement, ils s'exécutent en parallèle sur le même dépôt (`riham-security`) : GitHub Actions assure les contrôles rapides (secrets, SAST, SCA, Hadolint, Trivy FS/Config, Security Gate) et Jenkins assure le build d'image, Trivy Image, Newman, ZAP, Nuclei et les alertes Discord. Une intégration future consisterait à faire vérifier par Jenkins le statut du job Security Gate GitHub Actions pour le même SHA de commit avant d'autoriser le build/déploiement.
+### 5. Comment Jenkins respecte-t-il désormais le Security Gate GitHub Actions ?
+Jenkins exécute `scripts/check-gha-security-gate.ps1` sur le **même commit SHA** que celui extrait par `checkout scm`. Le script interroge `GET /repos/zineb-amghar/juice-shop-devops/commits/{sha}/check-runs` avec une boucle d'attente bornée (timeout 15 min) : un résultat `absent`, `pending`, `skipped`, `cancelled`, `failure` ou une indisponibilité GitHub ne sont **jamais** considérés comme un succès. Les analyses locales isolées continuent de s'exécuter pour la démonstration, mais la stage finale `Decision de promotion` **bloque toute promotion/déploiement** si le gate n'est pas `completed/success`.
 
-### 6. Pourquoi les conteneurs ZAP et Nuclei utilisent-ils `--internal` ?
-Pour isoler complètement la cible Juice Shop et le scanner sur un réseau Podman éphémère sans accès Internet ni exposition sur l'hôte, réduisant les risques d'exposition accidentelle et de trafic externe.
+### 6. Pourquoi 42 occurrences Trivy mais seulement 39 CVE uniques ?
+Une même CVE peut affecter plusieurs paquets ou occurrences distinctes dans l'arborescence. Nous distinguons toujours **occurrences** (42), **CVE uniques** (39), **alertes DAST** et **erreurs techniques de scanner**.
 
-### 7. Quelle erreur avez-vous corrigée dans la configuration Prometheus/Grafana ?
-Deux erreurs réelles auraient bloqué le monitoring :
-- La cible Prometheus pointait vers `juice-shop-service.default.svc.cluster.local:3000` alors que le service réel est `juice-shop.juice-shop.svc.cluster.local:80`.
-- Le panel Grafana interrogeait `http_requests_total`, alors que l'endpoint `/metrics` réel de Juice Shop expose `http_requests_count`.
+### 7. Qu'apporte l'image personnalisée `Dockerfile.devsecops` ?
+Construction multi-stage (`node:24` → `gcr.io/distroless/nodejs24-debian13`), utilisateur **non-root `65532`**, Hadolint ramené de **11 alertes à 1 seul warning** (`DL3007`), et Trivy Image ramené de **61 occurrences (51 HIGH, 10 CRITICAL)** sur Build #21 à **42 occurrences (35 HIGH, 7 CRITICAL)** sur Build #25.
 
 ### 8. Pourquoi avoir écarté SonarQube, MScanner, Grype, Dockle et DefectDojo ?
-Pour garder un périmètre réaliste, maîtrisé et compatible avec l'espace disque disponible (~16 Go libres) : Semgrep couvre l'analyse SAST à la place de SonarQube ; Trivy couvre FS, Config et Image sans dupliquer avec Grype/Dockle ; MScanner a été abandonné ; la centralisation des rapports s'appuie sur GitHub Actions Artifacts, Jenkins Artifacts, JUnit et les rapports JSON/HTML/XML sans installer DefectDojo.
+Pour garder un périmètre réaliste, maîtrisé et compatible avec l'espace disque disponible (~13,8 Go libres) : Semgrep remplace SonarQube, Trivy couvre FS/Config/Image sans dupliquer Grype/Dockle, MScanner a été abandonné, et la centralisation repose sur GitHub Actions Artifacts, Jenkins Artifacts, JUnit et les rapports JSON/HTML/XML sans DefectDojo.
 
-### 9. Que faire des anciens conteneurs comme `upbeat_taussig` ?
-Il est arrêté et n'a pas été redémarré car il exposait Juice Shop sur toutes les interfaces (`0.0.0.0:3000`). Tous les conteneurs actifs écoutent exclusivement sur `127.0.0.1`.
+### 9. Quelle erreur avez-vous corrigée dans Prometheus / Grafana ?
+- La cible Prometheus pointait vers `juice-shop-service.default.svc.cluster.local:3000` alors que le service réel est `juice-shop.juice-shop.svc.cluster.local:80`.
+- Le panel Grafana interrogeait `http_requests_total`, alors que `/metrics` expose `http_requests_count`.
 
-### 10. Quelle erreur avez-vous rencontrée dans Jenkins et comment l'avez-vous corrigée ?
-- **Build 22** : timeout réseau vers GitHub port 443 lors du checkout SCM, suivi de `MissingContextVariableException: hudson.FilePath` dans `post { always }` car aucun workspace n'était alloué. Corrigé avec `skipDefaultCheckout(true)`, `retry(3)` sur `checkout scm` et un fallback sur le nœud `built-in` pour Discord.
-- **Builds 23–24** : `ECONNRESET` et `esbuild ETXTBSY` dans `npm ci --include=dev` lors du build Podman. Corrigé dans `Dockerfile.devsecops` avec `npm_config_fetch_retries=5`, `--foreground-scripts` et une tentative de reprise.
+### 10. Pourquoi Kind n'est-il pas démarré sur votre machine Podman actuelle ?
+La VM WSL2 `podman-machine-default` tourne en mode rootless avec `cgroup_manager="cgroupfs"` et **zéro contrôleur cgroup délégué** (`Controllers=[]` sous `/non-systemd/...`). Par sécurité pour Jenkins et ses volumes (`jenkins_home`, `trivy-cache`, `nuclei-templates`), nous ne l'avons pas réinitialisée la veille de la soutenance ; `terraform validate` et `promtool` sont validés et le monitoring live équivalent tourne dans Podman (`127.0.0.1:9090` / `127.0.0.1:3001`).
