@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
 <OWASPZAPReport programName="ZAP" version="2.17.1" generated="mar., 22 d&#xe9;c. 2026 15:36:48" created="2026-12-22T14:36:48.407316900Z">
-	
+
 		<site name="http://localhost:3000" host="localhost" port="3000" ssl="false">
 			<alerts>
-				
+
 					<alertitem>
 						<pluginid>10038</pluginid>
 						<alertRef>10038-1</alertRef>
@@ -15,7 +15,7 @@
 						<confidencedesc>Haut</confidencedesc>
 						<desc>&lt;p&gt;Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page &#x2014; covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files.&lt;/p&gt;</desc>
 						<instances>
-							
+
 								<instance>
 									<uri>http://localhost:3000/</uri>
 									<nodeName>http://localhost:3000/</nodeName>
@@ -25,8 +25,8 @@
 									<evidence></evidence>
 									<otherinfo></otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=rrix7vhh&amp;sid=GiNS6REPDmxQJkibAAAA</uri>
 									<nodeName>http://localhost:3000/socket.io/ (EIO,sid,t,transport)(40)</nodeName>
@@ -36,7 +36,7 @@
 									<evidence></evidence>
 									<otherinfo></otherinfo>
 								</instance>
-							
+
 						</instances>
 						<count>2</count>
 						<systemic>false</systemic>
@@ -47,8 +47,8 @@
 						<wascid>15</wascid>
 						<sourceid>1</sourceid>
 					</alertitem>
-				
-				
+
+
 					<alertitem>
 						<pluginid>10098</pluginid>
 						<alertRef>10098</alertRef>
@@ -60,7 +60,7 @@
 						<confidencedesc>Moyen</confidencedesc>
 						<desc>&lt;p&gt;Web browser data loading may be possible, due to a Cross Origin Resource Sharing (CORS) misconfiguration on the web server.&lt;/p&gt;</desc>
 						<instances>
-							
+
 								<instance>
 									<uri>http://localhost:3000/</uri>
 									<nodeName>http://localhost:3000/</nodeName>
@@ -70,8 +70,8 @@
 									<evidence>Access-Control-Allow-Origin: *</evidence>
 									<otherinfo>De la CORS mauvaise configuration sur le serveur web permet &#xe0; la croix-domaine de demandes de lecture de l&apos;arbitraire tiers domaines, non authentifi&#xe9; &#xe0; l&apos;aide d&apos;Api sur ce domaine. Navigateur Web impl&#xe9;mentations ne permettent pas de l&apos;arbitraire des tiers pour lire la r&#xe9;ponse d&apos;authentification APIs, cependant. Cela r&#xe9;duit quelque peu le risque. Cette erreur de configuration peut &#xea;tre utilis&#xe9; par un attaquant d&apos;acc&#xe9;der &#xe0; des donn&#xe9;es qui sont disponibles dans un non authentifi&#xe9; de mani&#xe8;re, mais qui utilise une autre forme de s&#xe9;curit&#xe9;, telles que l&apos;adresse IP de liste-blanche.</otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/chunk-CE5v8pBj.js</uri>
 									<nodeName>http://localhost:3000/chunk-CE5v8pBj.js</nodeName>
@@ -81,8 +81,8 @@
 									<evidence>Access-Control-Allow-Origin: *</evidence>
 									<otherinfo>De la CORS mauvaise configuration sur le serveur web permet &#xe0; la croix-domaine de demandes de lecture de l&apos;arbitraire tiers domaines, non authentifi&#xe9; &#xe0; l&apos;aide d&apos;Api sur ce domaine. Navigateur Web impl&#xe9;mentations ne permettent pas de l&apos;arbitraire des tiers pour lire la r&#xe9;ponse d&apos;authentification APIs, cependant. Cela r&#xe9;duit quelque peu le risque. Cette erreur de configuration peut &#xea;tre utilis&#xe9; par un attaquant d&apos;acc&#xe9;der &#xe0; des donn&#xe9;es qui sont disponibles dans un non authentifi&#xe9; de mani&#xe8;re, mais qui utilise une autre forme de s&#xe9;curit&#xe9;, telles que l&apos;adresse IP de liste-blanche.</otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/polyfills.js</uri>
 									<nodeName>http://localhost:3000/polyfills.js</nodeName>
@@ -92,8 +92,8 @@
 									<evidence>Access-Control-Allow-Origin: *</evidence>
 									<otherinfo>De la CORS mauvaise configuration sur le serveur web permet &#xe0; la croix-domaine de demandes de lecture de l&apos;arbitraire tiers domaines, non authentifi&#xe9; &#xe0; l&apos;aide d&apos;Api sur ce domaine. Navigateur Web impl&#xe9;mentations ne permettent pas de l&apos;arbitraire des tiers pour lire la r&#xe9;ponse d&apos;authentification APIs, cependant. Cela r&#xe9;duit quelque peu le risque. Cette erreur de configuration peut &#xea;tre utilis&#xe9; par un attaquant d&apos;acc&#xe9;der &#xe0; des donn&#xe9;es qui sont disponibles dans un non authentifi&#xe9; de mani&#xe8;re, mais qui utilise une autre forme de s&#xe9;curit&#xe9;, telles que l&apos;adresse IP de liste-blanche.</otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/rolldown-runtime-kqx1xuJ_.js</uri>
 									<nodeName>http://localhost:3000/rolldown-runtime-kqx1xuJ_.js</nodeName>
@@ -103,8 +103,8 @@
 									<evidence>Access-Control-Allow-Origin: *</evidence>
 									<otherinfo>De la CORS mauvaise configuration sur le serveur web permet &#xe0; la croix-domaine de demandes de lecture de l&apos;arbitraire tiers domaines, non authentifi&#xe9; &#xe0; l&apos;aide d&apos;Api sur ce domaine. Navigateur Web impl&#xe9;mentations ne permettent pas de l&apos;arbitraire des tiers pour lire la r&#xe9;ponse d&apos;authentification APIs, cependant. Cela r&#xe9;duit quelque peu le risque. Cette erreur de configuration peut &#xea;tre utilis&#xe9; par un attaquant d&apos;acc&#xe9;der &#xe0; des donn&#xe9;es qui sont disponibles dans un non authentifi&#xe9; de mani&#xe8;re, mais qui utilise une autre forme de s&#xe9;curit&#xe9;, telles que l&apos;adresse IP de liste-blanche.</otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/scripts.js</uri>
 									<nodeName>http://localhost:3000/scripts.js</nodeName>
@@ -114,7 +114,7 @@
 									<evidence>Access-Control-Allow-Origin: *</evidence>
 									<otherinfo>De la CORS mauvaise configuration sur le serveur web permet &#xe0; la croix-domaine de demandes de lecture de l&apos;arbitraire tiers domaines, non authentifi&#xe9; &#xe0; l&apos;aide d&apos;Api sur ce domaine. Navigateur Web impl&#xe9;mentations ne permettent pas de l&apos;arbitraire des tiers pour lire la r&#xe9;ponse d&apos;authentification APIs, cependant. Cela r&#xe9;duit quelque peu le risque. Cette erreur de configuration peut &#xea;tre utilis&#xe9; par un attaquant d&apos;acc&#xe9;der &#xe0; des donn&#xe9;es qui sont disponibles dans un non authentifi&#xe9; de mani&#xe8;re, mais qui utilise une autre forme de s&#xe9;curit&#xe9;, telles que l&apos;adresse IP de liste-blanche.</otherinfo>
 								</instance>
-							
+
 						</instances>
 						<count>5</count>
 						<systemic>true</systemic>
@@ -125,8 +125,8 @@
 						<wascid>14</wascid>
 						<sourceid>1</sourceid>
 					</alertitem>
-				
-				
+
+
 					<alertitem>
 						<pluginid>10020</pluginid>
 						<alertRef>10020-1</alertRef>
@@ -138,7 +138,7 @@
 						<confidencedesc>Moyen</confidencedesc>
 						<desc>&lt;p&gt;The response does not protect against &apos;ClickJacking&apos; attacks. It should include either Content-Security-Policy with &apos;frame-ancestors&apos; directive or X-Frame-Options.&lt;/p&gt;</desc>
 						<instances>
-							
+
 								<instance>
 									<uri>http://localhost:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=rrix7vhh&amp;sid=GiNS6REPDmxQJkibAAAA</uri>
 									<nodeName>http://localhost:3000/socket.io/ (EIO,sid,t,transport)(40)</nodeName>
@@ -148,7 +148,7 @@
 									<evidence></evidence>
 									<otherinfo></otherinfo>
 								</instance>
-							
+
 						</instances>
 						<count>1</count>
 						<systemic>false</systemic>
@@ -159,8 +159,8 @@
 						<wascid>15</wascid>
 						<sourceid>33</sourceid>
 					</alertitem>
-				
-				
+
+
 					<alertitem>
 						<pluginid>3</pluginid>
 						<alertRef>3-1</alertRef>
@@ -172,7 +172,7 @@
 						<confidencedesc>Haut</confidencedesc>
 						<desc>&lt;p&gt;URL rewrite is used to track user session ID. The session ID may be disclosed via cross-site referer header. In addition, the session ID might be stored in browser history or server logs.&lt;/p&gt;</desc>
 						<instances>
-							
+
 								<instance>
 									<uri>http://localhost:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=rrixh8wr&amp;sid=GiNS6REPDmxQJkibAAAA</uri>
 									<nodeName>http://localhost:3000/socket.io/ (EIO,sid,t,transport)</nodeName>
@@ -182,8 +182,8 @@
 									<evidence>GiNS6REPDmxQJkibAAAA</evidence>
 									<otherinfo></otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=rrxnvzly&amp;sid=f5uRaANaSUUj5Lw0AAAB</uri>
 									<nodeName>http://localhost:3000/socket.io/ (EIO,sid,t,transport)</nodeName>
@@ -193,8 +193,8 @@
 									<evidence>f5uRaANaSUUj5Lw0AAAB</evidence>
 									<otherinfo></otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/socket.io/?EIO=4&amp;transport=websocket&amp;sid=GiNS6REPDmxQJkibAAAA</uri>
 									<nodeName>http://localhost:3000/socket.io/ (EIO,sid,transport)</nodeName>
@@ -204,8 +204,8 @@
 									<evidence>GiNS6REPDmxQJkibAAAA</evidence>
 									<otherinfo></otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/socket.io/?EIO=4&amp;transport=websocket&amp;sid=f5uRaANaSUUj5Lw0AAAB</uri>
 									<nodeName>http://localhost:3000/socket.io/ (EIO,sid,transport)</nodeName>
@@ -215,8 +215,8 @@
 									<evidence>f5uRaANaSUUj5Lw0AAAB</evidence>
 									<otherinfo></otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=rrix7vhh&amp;sid=GiNS6REPDmxQJkibAAAA</uri>
 									<nodeName>http://localhost:3000/socket.io/ (EIO,sid,t,transport)(40)</nodeName>
@@ -226,7 +226,7 @@
 									<evidence>GiNS6REPDmxQJkibAAAA</evidence>
 									<otherinfo></otherinfo>
 								</instance>
-							
+
 						</instances>
 						<count>5</count>
 						<systemic>true</systemic>
@@ -237,8 +237,8 @@
 						<wascid>13</wascid>
 						<sourceid>34</sourceid>
 					</alertitem>
-				
-				
+
+
 					<alertitem>
 						<pluginid>2</pluginid>
 						<alertRef>2</alertRef>
@@ -250,7 +250,7 @@
 						<confidencedesc>Moyen</confidencedesc>
 						<desc>&lt;p&gt;A private IP (such as 10.x.x.x, 172.x.x.x, 192.168.x.x) or an Amazon EC2 private hostname (for example, ip-10-0-56-78) has been found in the HTTP response body. This information might be helpful for further attacks targeting internal systems.&lt;/p&gt;</desc>
 						<instances>
-							
+
 								<instance>
 									<uri>http://localhost:3000/rest/admin/application-configuration</uri>
 									<nodeName>http://localhost:3000/rest/admin/application-configuration</nodeName>
@@ -262,7 +262,7 @@
 192.168.99.100:4200
 </otherinfo>
 								</instance>
-							
+
 						</instances>
 						<count>1</count>
 						<systemic>false</systemic>
@@ -273,8 +273,8 @@
 						<wascid>13</wascid>
 						<sourceid>19</sourceid>
 					</alertitem>
-				
-				
+
+
 					<alertitem>
 						<pluginid>10096</pluginid>
 						<alertRef>10096</alertRef>
@@ -286,7 +286,7 @@
 						<confidencedesc>Faible</confidencedesc>
 						<desc>&lt;p&gt;A timestamp was disclosed by the application/web server. - Unix&lt;/p&gt;</desc>
 						<instances>
-							
+
 								<instance>
 									<uri>http://localhost:3000/rest/admin/application-configuration</uri>
 									<nodeName>http://localhost:3000/rest/admin/application-configuration</nodeName>
@@ -296,8 +296,8 @@
 									<evidence>1969196030</evidence>
 									<otherinfo>1969196030, which evaluates to: 2032-05-26 16:53:50.</otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/rest/admin/application-configuration</uri>
 									<nodeName>http://localhost:3000/rest/admin/application-configuration</nodeName>
@@ -307,8 +307,8 @@
 									<evidence>1970691216</evidence>
 									<otherinfo>1970691216, which evaluates to: 2032-06-13 00:13:36.</otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/rest/products/search?q=</uri>
 									<nodeName>http://localhost:3000/rest/products/search (q)</nodeName>
@@ -318,8 +318,8 @@
 									<evidence>1969196030</evidence>
 									<otherinfo>1969196030, which evaluates to: 2032-05-26 16:53:50.</otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/rest/products/search?q=</uri>
 									<nodeName>http://localhost:3000/rest/products/search (q)</nodeName>
@@ -329,7 +329,7 @@
 									<evidence>1970691216</evidence>
 									<otherinfo>1970691216, which evaluates to: 2032-06-13 00:13:36.</otherinfo>
 								</instance>
-							
+
 						</instances>
 						<count>4</count>
 						<systemic>false</systemic>
@@ -340,8 +340,8 @@
 						<wascid>13</wascid>
 						<sourceid>19</sourceid>
 					</alertitem>
-				
-				
+
+
 					<alertitem>
 						<pluginid>10021</pluginid>
 						<alertRef>10021</alertRef>
@@ -353,7 +353,7 @@
 						<confidencedesc>Moyen</confidencedesc>
 						<desc>&lt;p&gt;The Anti-MIME-Sniffing header X-Content-Type-Options was not set to &apos;nosniff&apos;. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.&lt;/p&gt;</desc>
 						<instances>
-							
+
 								<instance>
 									<uri>http://localhost:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=rrixh8wr&amp;sid=GiNS6REPDmxQJkibAAAA</uri>
 									<nodeName>http://localhost:3000/socket.io/ (EIO,sid,t,transport)</nodeName>
@@ -364,8 +364,8 @@
 									<otherinfo>This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.
 At &quot;High&quot; threshold this scan rule will not alert on client or server error responses.</otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=rrimuakg</uri>
 									<nodeName>http://localhost:3000/socket.io/ (EIO,t,transport)</nodeName>
@@ -376,8 +376,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 									<otherinfo>This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.
 At &quot;High&quot; threshold this scan rule will not alert on client or server error responses.</otherinfo>
 								</instance>
-							
-							
+
+
 								<instance>
 									<uri>http://localhost:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=rrix7vhh&amp;sid=GiNS6REPDmxQJkibAAAA</uri>
 									<nodeName>http://localhost:3000/socket.io/ (EIO,sid,t,transport)(40)</nodeName>
@@ -388,7 +388,7 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 									<otherinfo>This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.
 At &quot;High&quot; threshold this scan rule will not alert on client or server error responses.</otherinfo>
 								</instance>
-							
+
 						</instances>
 						<count>3</count>
 						<systemic>false</systemic>
@@ -399,8 +399,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 						<wascid>15</wascid>
 						<sourceid>34</sourceid>
 					</alertitem>
-				
-				
+
+
 					<alertitem>
 						<pluginid>10109</pluginid>
 						<alertRef>10109</alertRef>
@@ -412,7 +412,7 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 						<confidencedesc>Moyen</confidencedesc>
 						<desc>&lt;p&gt;The application appears to be a modern web application. If you need to explore it automatically then the Client Spider may well be more effective than the standard one.&lt;/p&gt;</desc>
 						<instances>
-							
+
 								<instance>
 									<uri>http://localhost:3000/</uri>
 									<nodeName>http://localhost:3000/</nodeName>
@@ -433,7 +433,7 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
   &lt;/script&gt;</evidence>
 									<otherinfo>No links have been found while there are scripts, which is an indication that this is a modern web application.</otherinfo>
 								</instance>
-							
+
 						</instances>
 						<count>1</count>
 						<systemic>false</systemic>
@@ -444,13 +444,13 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 						<wascid>-1</wascid>
 						<sourceid>1</sourceid>
 					</alertitem>
-				
+
 			</alerts>
 		</site>
-	
-	
+
+
 		<insights>
-			
+
 				<insight>
 					<level>Moyen</level>
 					<reason>Exceeded Low</reason>
@@ -459,8 +459,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of memory used</description>
 					<statistic>94</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Faible</level>
 					<reason>Avertissement</reason>
@@ -469,8 +469,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>ZAP errors logged - see the zap.log file for details</description>
 					<statistic>1</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Faible</level>
 					<reason>Avertissement</reason>
@@ -479,8 +479,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>ZAP warnings logged - see the zap.log file for details</description>
 					<statistic>14</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -489,8 +489,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of network failures</description>
 					<statistic>1</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -499,8 +499,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of responses with status code 1xx</description>
 					<statistic>3</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -509,8 +509,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of responses with status code 2xx</description>
 					<statistic>82</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -519,8 +519,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of responses with status code 3xx</description>
 					<statistic>13</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -529,8 +529,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type application/javascript</description>
 					<statistic>18</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -539,8 +539,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type application/json</description>
 					<statistic>18</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -549,8 +549,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type font/woff2</description>
 					<statistic>2</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -559,8 +559,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type image/avif</description>
 					<statistic>39</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -569,8 +569,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type image/png</description>
 					<statistic>2</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -579,8 +579,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type image/x-icon</description>
 					<statistic>2</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -589,8 +589,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type text/css</description>
 					<statistic>2</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -599,8 +599,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type text/html</description>
 					<statistic>5</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -609,8 +609,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type text/plain</description>
 					<statistic>5</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -619,8 +619,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with method GET</description>
 					<statistic>97</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -629,8 +629,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with method POST</description>
 					<statistic>2</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -639,8 +639,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Count of total endpoints</description>
 					<statistic>38</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -649,8 +649,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of slow responses</description>
 					<statistic>62</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -659,8 +659,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of responses with status code 2xx</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -669,8 +669,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type application/javascript</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -679,8 +679,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with method POST</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -689,8 +689,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Count of total endpoints</description>
 					<statistic>2</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -699,8 +699,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of slow responses</description>
 					<statistic>50</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -709,8 +709,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of responses with status code 2xx</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -719,8 +719,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type application/javascript</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -729,8 +729,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with method POST</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -739,8 +739,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Count of total endpoints</description>
 					<statistic>2</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -749,8 +749,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of slow responses</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -759,8 +759,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of responses with status code 2xx</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -769,8 +769,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type text/plain</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -779,8 +779,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with method POST</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -789,8 +789,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Count of total endpoints</description>
 					<statistic>4</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -799,8 +799,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of slow responses</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -809,8 +809,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of responses with status code 2xx</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -819,8 +819,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with content type text/plain</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -829,8 +829,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of endpoints with method GET</description>
 					<statistic>100</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -839,8 +839,8 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Count of total endpoints</description>
 					<statistic>1</statistic>
 				</insight>
-			
-			
+
+
 				<insight>
 					<level>Info</level>
 					<reason>Pour information</reason>
@@ -849,9 +849,9 @@ At &quot;High&quot; threshold this scan rule will not alert on client or server 
 					<description>Percentage of slow responses</description>
 					<statistic>100</statistic>
 				</insight>
-			
+
 		</insights>
-	
-	
-	
+
+
+
 </OWASPZAPReport>
