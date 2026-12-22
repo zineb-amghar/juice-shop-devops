@@ -1,4 +1,3 @@
-
 name: DevSecOps CI
 
 on:
@@ -99,11 +98,20 @@ jobs:
           cat reports/gitleaks-summary.json >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Preparation des fingerprints pour Security Gate
+        run: |
+          jq -e 'type == "array" and all(.[]; (.Fingerprint | type == "string" and length > 0))' \
+            "$RUNNER_TEMP/gitleaks-current.json" > /dev/null
+          jq 'map({Fingerprint})' "$RUNNER_TEMP/gitleaks-current.json" \
+            > reports/gitleaks-gate.json
+
       - name: Archivage des statistiques Gitleaks
         uses: actions/upload-artifact@v5
         with:
           name: gitleaks-security-report
-          path: reports/gitleaks-summary.json
+          path: |
+            reports/gitleaks-summary.json
+            reports/gitleaks-gate.json
           retention-days: 14
           if-no-files-found: error
 
@@ -248,11 +256,20 @@ jobs:
           cat reports/semgrep-summary.json >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Preparation du rapport pour Security Gate
+        run: |
+          jq -e '(.results | type == "array") and ((.errors // []) | length == 0)' \
+            "$RUNNER_TEMP/semgrep-report.json" > /dev/null
+          jq '{results: [.results[] | {check_id, path}], errors: []}' \
+            "$RUNNER_TEMP/semgrep-report.json" > reports/semgrep-gate.json
+
       - name: Archivage du rapport Semgrep
         uses: actions/upload-artifact@v5
         with:
           name: semgrep-security-report
-          path: reports/semgrep-summary.json
+          path: |
+            reports/semgrep-summary.json
+            reports/semgrep-gate.json
           retention-days: 14
           if-no-files-found: error
 
@@ -648,3 +665,62 @@ jobs:
           path: reports/trivy-config-*.json
           retention-days: 14
           if-no-files-found: error
+
+  security-gate:
+    name: Security Gate
+    needs: [gitleaks-scan, semgrep-scan, npm-audit-scan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Recuperation du code source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Configuration de Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Tests unitaires du Security Gate
+        run: python -B security-gate-tests/test_security_gate.py
+
+      - name: Recuperation du rapport Gitleaks
+        uses: actions/download-artifact@v4
+        with:
+          name: gitleaks-security-report
+          path: gate-inputs/gitleaks
+
+      - name: Recuperation du rapport Semgrep
+        uses: actions/download-artifact@v4
+        with:
+          name: semgrep-security-report
+          path: gate-inputs/semgrep
+
+      - name: Recuperation du rapport npm audit
+        uses: actions/download-artifact@v4
+        with:
+          name: npm-audit-security-report
+          path: gate-inputs/npm
+
+      - name: Execution du Security Gate
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p gate-results
+          python -B security-gate.py \
+            --gitleaks gate-inputs/gitleaks/gitleaks-gate.json \
+            --semgrep gate-inputs/semgrep/semgrep-gate.json \
+            --npm-audit gate-inputs/npm/npm-audit-report.json \
+            --baseline security-gate-baseline.json \
+            | tee gate-results/security-gate.log
+
+      - name: Archivage du resultat Security Gate
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: security-gate-result
+          path: gate-results/security-gate.log
+          retention-days: 14
+          if-no-files-found: warn
