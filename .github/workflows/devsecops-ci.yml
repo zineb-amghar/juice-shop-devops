@@ -255,3 +255,138 @@ jobs:
           path: reports/semgrep-summary.json
           retention-days: 14
           if-no-files-found: error
+
+  njsscan-scan:
+    name: Njsscan SAST Security Scan
+    needs: source-verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      NJSSCAN_IMAGE: docker.io/opensecurity/njsscan@sha256:a8059d8dc35f4fddf18e5ec4a00ee9e5f125edf8d6de56a87730bb864ff1210c
+
+    steps:
+      - name: Recuperation du code source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Verification de Podman
+        run: podman --version
+
+      - name: Recuperation de l'image Njsscan
+        run: |
+          podman pull "$NJSSCAN_IMAGE"
+          podman run --rm --network none \
+            "$NJSSCAN_IMAGE" --version
+
+      - name: Test de controle Njsscan
+        run: |
+          mkdir -p "$RUNNER_TEMP/njsscan-test"
+
+          cat > "$RUNNER_TEMP/njsscan-test/test.js" <<'EOF'
+          const express = require("express");
+          const app = express();
+          app.get("/test", (req, res) => {
+            res.send(eval(req.query.input));
+          });
+          EOF
+
+          scan_status=0
+
+          podman run --rm --network none \
+            -v "$RUNNER_TEMP/njsscan-test:/src:ro" \
+            "$NJSSCAN_IMAGE" --json /src \
+            > "$RUNNER_TEMP/njsscan-test.json" \
+            || scan_status=$?
+
+          if [ "$scan_status" -gt 1 ]; then
+            exit "$scan_status"
+          fi
+
+          jq -e '
+            (.errors | length == 0) and
+            (.nodejs.eval_nodejs.files | length > 0)
+          ' "$RUNNER_TEMP/njsscan-test.json" > /dev/null
+
+          echo "Test de detection Njsscan valide"
+
+      - name: Verification de la configuration
+        run: |
+          test -f .njsscan
+          cat .njsscan
+
+      - name: Analyse SAST Njsscan
+        run: |
+          mkdir -p reports
+          scan_status=0
+
+          podman run --rm --network none \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            "$NJSSCAN_IMAGE" \
+            -c /src/.njsscan --json /src \
+            > "$RUNNER_TEMP/njsscan-report.json" \
+            || scan_status=$?
+
+          if [ "$scan_status" -gt 1 ]; then
+            exit "$scan_status"
+          fi
+
+          jq -e '
+            (.errors | type == "array") and
+            (.nodejs | type == "object") and
+            (.templates | type == "object") and
+            (.njsscan_version == "1.0.2")
+          ' "$RUNNER_TEMP/njsscan-report.json" > /dev/null
+
+      - name: Resume des resultats
+        run: |
+          jq '{
+            scanner: "Njsscan",
+            version: .njsscan_version,
+            scanner_errors: (.errors | length),
+            nodejs_findings: (
+              [.nodejs[] | .files | length] | add // 0
+            ),
+            template_findings: (
+              [.templates[] | .files | length] | add // 0
+            ),
+            findings: (
+              [.nodejs, .templates] |
+              map(to_entries[]) |
+              map({
+                rule: .key,
+                severity: .value.metadata.severity,
+                cwe: .value.metadata.cwe,
+                occurrences: (.value.files | length)
+              })
+            ),
+            excluded_paths: [
+              "frontend/src/assets/private/three.js"
+            ],
+            limitations: [
+              "TypeScript detection not validated",
+              "Complementary JavaScript and template scanner"
+            ]
+          }' "$RUNNER_TEMP/njsscan-report.json" \
+            > reports/njsscan-summary.json
+
+          cat reports/njsscan-summary.json
+
+          echo "## Njsscan SAST Security Scan" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat reports/njsscan-summary.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Archivage du rapport Njsscan
+        uses: actions/upload-artifact@v5
+        with:
+          name: njsscan-security-report
+          path: reports/njsscan-summary.json
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Verification des erreurs du scanner
+        run: |
+          jq -e '.errors | length == 0' \
+            "$RUNNER_TEMP/njsscan-report.json" > /dev/null
