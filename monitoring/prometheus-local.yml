@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'juice-shop-local'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['juice-shop-mon:3000']
+        labels:
+          app: 'juice-shop'
+          env: 'podman-local'

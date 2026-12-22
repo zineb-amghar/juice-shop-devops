@@ -2,13 +2,29 @@
   "title": "Juice Shop - Kubernetes Monitoring",
   "timezone": "browser",
   "schemaVersion": 38,
+  "refresh": "15s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Instance Status (up)",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        }
+      },
       "targets": [
         {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
           "expr": "up{job=\"juice-shop-k8s\"}",
           "legendFormat": "{{instance}}"
         }
@@ -18,8 +34,17 @@
       "id": 2,
       "type": "timeseries",
       "title": "Memory Usage (Resident Bytes)",
+      "gridPos": { "h": 8, "w": 9, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        }
+      },
       "targets": [
         {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
           "expr": "process_resident_memory_bytes{job=\"juice-shop-k8s\"}",
           "legendFormat": "RSS Memory"
         }
@@ -29,8 +54,17 @@
       "id": 3,
       "type": "timeseries",
       "title": "HTTP Requests Rate",
+      "gridPos": { "h": 8, "w": 9, "x": 15, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      },
       "targets": [
         {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
           "expr": "sum by (status_code) (rate(http_requests_count{job=\"juice-shop-k8s\"}[5m]))",
           "legendFormat": "{{status_code}}"
         }
