@@ -1,11 +1,11 @@
 # Architecture DevSecOps réellement implémentée
 
-> **Couplage réel implémenté** : Jenkins interroge désormais l'API REST GitHub (`check-runs`) via `scripts/check-gha-security-gate.ps1` pour vérifier le statut exact du **Security Gate GitHub Actions** sur le **même commit SHA**. Les analyses locales isolées continuent de s'exécuter pour la démonstration, mais la stage finale `Decision de promotion` **bloque toute promotion/déploiement** si le Security Gate n'est pas `completed/success`.
+> **Chaîne complète opérationnelle** : GitHub Actions (9 jobs + Security Gate), Jenkins couplé au Security Gate GHA sur le même SHA (`check-runs`), image durcie `devsecops-v2` (non-root `65532`), déploiement Kubernetes/Kind/Terraform isolé sur une seconde VM Podman rootful (`podman-k8s`), et double supervision réelle Prometheus + Grafana (in-cluster Kubernetes **et** secours Podman local).
 
 ```mermaid
 flowchart TD
     DEV["Développeuses (Git / GitHub)\nBranche: riham-security"] --> GHA["GitHub Actions (devsecops-ci.yml)\n9 jobs + Security Gate"]
-    DEV --> JENK["Jenkins (localhost:8080)\nPoll SCM (H/2 * * * *)"]
+    DEV --> JENK["Jenkins (127.0.0.1:8080)\nVM podman-machine-default (rootless)"]
 
     subgraph GHA_BOX["GitHub Actions (ubuntu-latest)"]
         SV["1. Source verification"] --> GL["2. Gitleaks (fingerprints only)"]
@@ -44,20 +44,25 @@ flowchart TD
     GCHK --> J_ART
     PROMO --> DISC["Notification Discord\n(credential discord-webhook)"]
 
-    subgraph MON_BOX["Monitoring local actif (réseau Podman monitoring-net)"]
-        JSM["juice-shop-mon (devsecops-v2)\ninterne uniquement, sans port hôte"] --> PROM["Prometheus v3.2.1\n127.0.0.1:9090 (target UP)"]
-        PROM --> GRAF["Grafana OSS 11.5.2\n127.0.0.1:3001 (3 panels vérifiés)"]
+    subgraph K8S_BOX["Kubernetes / Kind (VM isolée podman-k8s, rootful, 2 vCPU, 3 GiB RAM)"]
+        TF["Terraform v1.17.3 (terraform-kind/)\n3 added, 0 changed, 0 destroyed"] --> KNS["Kind v0.33.0 (kind-juice)\nNode Ready (v1.37.0)"]
+        KNS --> JSK["Namespace juice-shop\nDeployment devsecops-v2 (1/1)\nSvc ClusterIP :80 -> 127.0.0.1:3202"]
+        JSK --> PROM_K["Namespace monitoring\nPrometheus v3.2.1 (1/1, UP)\n127.0.0.1:9091"]
+        PROM_K --> GRAF_K["Grafana OSS 11.5.2 (1/1)\n127.0.0.1:3003 (3 panels réels)"]
     end
 
-    subgraph K8S_BOX["Kubernetes / Terraform (préparé, Kind bloqué sur VM rootless cgroupfs)"]
-        TF["Terraform v1.17.3 (terraform-kind/)\nvalidate OK + scripts/deploy.ps1"] --> KNS["Kind v0.33.0 (provider Podman)\nNamespace: juice-shop"]
-        KNS --> SVC["Service ClusterIP: juice-shop:80\nport-forward 127.0.0.1:3202:80"]
-        SVC --> PROM_K["monitoring/k8s-monitoring.yaml\npromtool OK"]
+    subgraph MON_BOX["Monitoring local de secours (VM podman-machine-default, monitoring-net)"]
+        JSM["juice-shop-mon (devsecops-v2)\ninterne uniquement, sans port hôte"] --> PROM["Prometheus v3.2.1\n127.0.0.1:9090 (target UP)"]
+        PROM --> GRAF["Grafana OSS 11.5.2\n127.0.0.1:3001 (3 panels réels)"]
     end
 ```
 
 ## Points de sécurité de l'architecture
-- **Exposition strictement locale** : `127.0.0.1:8080` (Jenkins), `127.0.0.1:3000` (officielle), `127.0.0.1:3200` (v1), `127.0.0.1:3201` (v2), `127.0.0.1:3100` (Newman CI), `127.0.0.1:9090` (Prometheus), `127.0.0.1:3001` (Grafana), `127.0.0.1:3202` (réservé Kubernetes).
-- **Réseaux isolés** : `--internal` pour OWASP ZAP et Nuclei ; `monitoring-net` pour `juice-shop-mon` (aucun port hôte exposé).
-- **Image distroless non-root** (`USER 65532`).
-- **Protection des secrets** : `gitleaks --redact=100` (fingerprints uniquement), `discord-webhook` masqué (`set +x`), aucun token GitHub requis en lecture sur ce dépôt public (et `GITHUB_TOKEN` optionnel lu uniquement depuis l'environnement sans log).
+- **Exposition strictement locale (`127.0.0.1`)** :
+  - `8080` Jenkins | `3000` Juice Shop officiel | `3200` v1 | `3201` v2 | `3100` Newman CI
+  - `9090` Prometheus Podman | `3001` Grafana Podman
+  - `3202` Juice Shop K8s | `9091` Prometheus K8s | `3003` Grafana K8s
+- **Isolation stricte des VMs Podman** : Jenkins et tous les conteneurs/volumes existants restent sur `podman-machine-default` (rootless, `Default=true`) ; Kind/Kubernetes tourne sur `podman-k8s` (`podman-k8s-root`, `Default=false`).
+- **Réseaux isolés** : `--internal` pour ZAP et Nuclei ; `monitoring-net` pour `juice-shop-mon` (aucun port hôte).
+- **Image distroless non-root** (`USER 65532`, `allowPrivilegeEscalation: false`, `runAsNonRoot: true`).
+- **Protection des secrets** : `gitleaks --redact=100`, `discord-webhook` masqué (`set +x`), aucun token GitHub requis en lecture.

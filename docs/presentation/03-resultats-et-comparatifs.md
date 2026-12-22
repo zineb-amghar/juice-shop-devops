@@ -5,7 +5,7 @@
 |---|---|---|---|
 | SCM / Hébergement | Git & GitHub | Versioning, branches par membre | Opérationnel |
 | CI (Cloud) | GitHub Actions | 9 jobs automatisés + Security Gate | Opérationnel (Workflow #17 : 8/8 scanners SUCCESS, Gate bloque `tar` `1253684`) |
-| CI/CD (Local) | Jenkins | Pipeline conteneurisée, artefacts, Discord, Gate GHA | Opérationnel (**Build #25 SUCCESS** ; **Build #26** : 4/4 scans OK + **blocage volontaire** Gate GHA + Discord) |
+| CI/CD (Local) | Jenkins | Pipeline conteneurisée, artefacts, Discord, Gate GHA | Opérationnel (**Build #25 SUCCESS** ; **Build #26 & #27** : 4/4 scans OK + blocage Gate GHA + Discord) |
 | Secrets | Gitleaks | Détection de secrets (fichiers + historique Git) | Opérationnel dans GHA (Workflow #17 SUCCESS) |
 | SAST | Semgrep | Analyse statique du code (`p/security-audit`) | Opérationnel dans GHA (Workflow #17 SUCCESS ; diagnostics `e817f76d3` prêts) |
 | SAST | Njsscan | Analyse statique Node.js & templates | Opérationnel dans GHA (Workflow #17 SUCCESS) |
@@ -17,9 +17,9 @@
 | DAST | OWASP ZAP | Scan baseline HTTP passif | Validé (Jenkins + XML Fatima) |
 | DAST | Nuclei | Scan par templates | Validé (Jenkins + rapport Fatima) |
 | Conteneurs | Podman | Exécution locale, build V2, réseaux isolés | Opérationnel |
-| Orchestration | Kubernetes & Kind | Manifestes `k8s/` + cluster Kind/Podman | `kind v0.33.0` installé ; bloqué par `cgroupfs` rootless WSL2 (seconde VM soumise à accord) |
-| IaC | Terraform | `terraform-kind/` | `Terraform v1.17.3` installé, `terraform validate` OK |
-| Monitoring | Prometheus & Grafana | Scraping `/metrics` + 3 panels réels | **Opérationnel localement** (`127.0.0.1:9090` UP, `127.0.0.1:3001` 3 panels vérifiés) |
+| Orchestration | Kubernetes & Kind | Manifestes `k8s/` + cluster Kind/Podman | **Opérationnel** (`podman-k8s-root`, `kind-juice` Ready `v1.37.0`, Juice Shop `1/1` sur `127.0.0.1:3202`) |
+| IaC | Terraform | `terraform-kind/` | **Opérationnel** (`Terraform v1.17.3`, `3 added, 0 changed, 0 destroyed`) |
+| Monitoring | Prometheus & Grafana | Scraping `/metrics` + 3 panels réels | **Opérationnel K8s ET local** (`9091`/`3003` K8s + `9090`/`3001` Podman secours) |
 | Alertes | Discord | Notifications SUCCESS/FAILURE + Gate GHA | Opérationnel |
 
 > **Outils hors périmètre définitif** : Grype, Dockle, DefectDojo, SonarQube (remplacé par Semgrep), MScanner.
@@ -47,7 +47,11 @@
 | **Newman (Jenkins Build #25 / Fatima)** | Collections safe | **32/32** (Jenkins) ; **31/31** (Fatima) | Jetons masqués dans le XML Fatima |
 | **OWASP ZAP (Jenkins Build #25 / Fatima)** | Baseline / Passif | **3 alertes** (Jenkins) ; **8 alertes** (Fatima XML) | XML nettoyé (146 lignes), 0 secret |
 | **Nuclei (Jenkins Build #25 / Fatima)** | `tech,headers` / complet | **12 `info`** (Jenkins) ; **0 match** / 11 734 templates (Fatima) | Réseau interne Podman en CI |
-| **Prometheus (`127.0.0.1:9090`)** | `juice-shop-mon:3000/metrics` | **Target `UP`** (`up = 1`), `promtool` OK (K8s + local) | RSS `170 545 152` octets (~162,6 MiB) |
-| **Grafana (`127.0.0.1:3001`)** | Proxy Prometheus → dashboard | **3 panels vérifiés** (`up = 1`, RSS, `rate(http_requests_count[5m]) = 0.02099 req/s`) | Dashboard `dg82asynwq0aoe` |
+| **Terraform apply (`terraform-kind/`)** | `kind-juice` (`podman-k8s-root`) | **`3 added, 0 changed, 0 destroyed`** | Namespace `juice-shop`, Deployment `devsecops-v2` (`1/1`), Service `:80` |
+| **Juice Shop K8s (`127.0.0.1:3202`)** | `svc/juice-shop:80` | **HTTP 200** (`/`, `/api/Products`, `/metrics`) | Probes readiness/liveness actives, non-root `65532` |
+| **Prometheus K8s (`127.0.0.1:9091`)** | `juice-shop.juice-shop.svc.cluster.local:80/metrics` | **Target `UP`** (`lastError=''`) | Namespace `monitoring`, `1/1 Running` |
+| **Grafana K8s (`127.0.0.1:3003`)** | Dashboard `eg82il8oycmpsd` (0 erreur BOM) | **3/3 panels réels OK** (`up=1`, RSS `157 683 712`, rate `0.1754 req/s`) | BOM UTF-8 retiré de `grafana-dashboard-k8s.json` et `prometheus-k8s.yml` |
+| **Prometheus Podman (`127.0.0.1:9090`)** | `juice-shop-mon:3000/metrics` | **Target `UP`** (`up = 1`), `promtool` OK | Secours local conservé |
+| **Grafana Podman (`127.0.0.1:3001`)** | Dashboard `dg82asynwq0aoe` | **3/3 panels vérifiés** (`up = 1`, RSS, `rate(http_requests_count[5m])`) | Secours local conservé |
 
 > Ne jamais additionner les détections de plusieurs outils comme s'il s'agissait de vulnérabilités toutes distinctes.

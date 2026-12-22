@@ -1,7 +1,7 @@
 # Statut de finalisation DevSecOps — OWASP Juice Shop
 
 *Dernière mise à jour : 2026-12-22*
-*Branche de travail : `riham-security` (`97f29f449` poussé sur `origin/riham-security` ; aucun merge vers `master`)*
+*Branche de travail : `riham-security` (aucun merge vers `master`, aucun outil hors périmètre)*
 
 ## Périmètre définitif retenu
 Git, GitHub, GitHub Actions, Jenkins, Gitleaks, Semgrep, Njsscan, Hadolint, npm audit, Trivy (Filesystem, Config, Image), Postman, Newman, OWASP ZAP, Nuclei, Podman, Kubernetes, Kind, Terraform, Prometheus, Grafana, Discord et le Security Gate Python.
@@ -10,39 +10,40 @@ Git, GitHub, GitHub Actions, Jenkins, Gitleaks, Semgrep, Njsscan, Hadolint, npm 
 
 ---
 
-## 1. Validations de bout en bout terminées (SHA `97f29f449eeb77c5825b0efc2a0f6598cf1efde2`)
-- **Push Git** : `975883e02..97f29f449` (**11 commits** vérifiés, working tree propre, 0 secret).
-- **GitHub Actions Workflow #18 (`51145422321`) — `completed`** :
-  - **8/8 scanners `success`** (dont **Semgrep**!).
-  - **`Security Gate` : `completed/failure`** volontaire (`security-gate-result` `356B` vs `342B` en #17).
-  - Confirmation locale via `npm audit --package-lock-only --json` : **1 nouvel avis High** absent de la baseline `INITIAL_UNREVIEWED` : **`1253684`** (`GHSA-9239-v992-p74f`, `node-tar`, versions `tar 6.2.1` et `7.5.24`).
-- **Jenkins Build #26 (`97f29f449`) — `completed` (blocage volontaire conforme au Gate)** :
-  - `Verification Security Gate GitHub Actions` : **`BLOCKED`** (`completed/failure`, `promotionAllowed=false`).
-  - `Construction image personnalisee` : `localhost/juice-shop:ci-26-97f29f449eeb` (`e97dd12e8e9f`, non-root `USER 65532`).
-  - **Trivy Image** : **42 occurrences (35 HIGH, 7 CRITICAL)**.
-  - **Newman API Tests** : **32 assertions, 0 échec**.
-  - **OWASP ZAP Baseline** : **3 alertes** (`zap-report.html` + `zap-report.json`).
-  - **Nuclei DAST** (`tech,headers`) : **12 détections `info`**.
-  - **`Decision de promotion`** : `Promotion/deploiement bloque : Security Gate GitHub Actions = BLOCKED pour 97f29f449eeb77c5825b0efc2a0f6598cf1efde2` → `Finished: FAILURE` volontaire.
-  - **9/9 artefacts archivés** + **`Notification Discord envoyee`**.
-  - *(Référence `SUCCESS` précédente : Build #25 `lastStableBuild = 25`.)*
-- **Monitoring local actif (Podman, réseau isolé `monitoring-net`)** :
-  - Tous les **7 conteneurs** et **5 endpoints HTTP** vérifiés **HTTP 200** (`jenkins` `8080`, `juice-shop-local` `3000`, `juice-shop-custom-test` `3200`, `juice-shop-v2-test` `3201`, `prometheus-local` `9090` target **`UP`**, `grafana-local` `3001` dashboard `dg82asynwq0aoe` 3 panels réels).
-  - `juice-shop-mon` (`devsecops-v2`) reste interne uniquement ; `upbeat_taussig` reste arrêté.
-- **Outils Kubernetes / Terraform** : `kind v0.33.0`, `Terraform v1.17.3`, `kubectl v1.36.1`, `terraform validate` OK (`terraform-kind/`), `promtool check config` OK (`monitoring/prometheus-k8s.yml`).
+## 1. Toutes les fonctionnalités validées en direct
+- **Nettoyage ciblé non destructif** :
+  - `npm.cmd cache clean --force`, `python -m pip cache purge` (`955,4 Mo`), fichiers temporaires `>24h` non verrouillés (`823,78 Mo`). Aucun fichier personnel (`Downloads`, `Documents`, `Desktop`) ni archive V1/V2 ni rapport touchés.
+  - `podman --connection podman-machine-default image prune -f` (sans `-a`, sans `system prune`, aucun volume/conteneur/image taguée supprimé) : stockage images ramené de `14,43 Go` (82 images) à `8,15 Go` (34 images).
+- **GitHub Actions Workflow #18 (`97f29f449`)** : **8/8 scanners `success`** (dont **Semgrep**), **`Security Gate` `failure` volontaire** (`security-gate-result` `356B`). Avis bloquant confirmé localement : **`1253684`** (`GHSA-9239-v992-p74f`, `tar 6.2.1` / `7.5.24`). Baseline `INITIAL_UNREVIEWED` intacte.
+- **Security Gate Python** : **12/12 tests unitaires OK** (`0.118s`), affichage trié des `Advisory ID`.
+- **Jenkins (sur `podman-machine-default`, `Default=true`, `http://localhost:8080`)** :
+  - **Build #25 (`SUCCESS`)** : référence verte complète (`lastStableBuild = 25`).
+  - **Build #26 (`97f29f449`)** : validation complète du couplage Gate GHA (`BLOCKED`, `promotionAllowed=false`), image `ci-26-97f29f449eeb` (`USER 65532`), Trivy **42 (35/7)**, Newman **32/32**, ZAP **3**, Nuclei **12 `info`**, **9/9 artefacts archivés**, **`Decision de promotion` : `FAILURE` volontaire**, **`Notification Discord envoyee`**.
+  - **Build #27 (`70851972b`)** : déclenché malgré `PathRestriction` (avertissement Jenkins `DEPRECATED` avec `<lightweight>true</lightweight>`) — mêmes résultats propres (`BLOCKED`, Trivy 42, Newman 32/32, ZAP 3, Nuclei 12, Discord envoyé).
+- **Seconde machine Podman rootful isolée `podman-k8s`** :
+  - 2 vCPU, 3 GiB RAM, 20 Go sparse disk ; `podman-machine-default` reste **`Default=true`**.
+  - Cluster **Kind `juice`** (`juice-control-plane`, Kubernetes **`v1.37.0`**) : **`Ready`**, tous les pods système `1/1 Running`.
+  - `kubectl.exe v1.36.1` restauré dans `C:\Users\MON PC\tools\` (SHA-256 `538F4229...13900` vérifié).
+  - 3 images chargées dans Kind **sans retéléchargement Internet** : `localhost/juice-shop:devsecops-v2` (depuis `juice-shop-v2.tar` vérifié SHA-256), `docker.io/prom/prometheus:v3.2.1`, `docker.io/grafana/grafana-oss:11.5.2`.
+- **Terraform + Kubernetes (`juice-shop`)** :
+  - `terraform init`, `terraform validate`, `terraform plan` (**`3 to add, 0 to change, 0 destroyed`**), **`terraform apply`** réussi (`Apply complete!`).
+  - `deployment.apps/juice-shop` : **`1/1 Running`**, image `localhost/juice-shop:devsecops-v2`, non-root `65532`, readiness/liveness probes actives sur `/`.
+  - Accessible localement : **`http://127.0.0.1:3202/`**, `/api/Products` et `/metrics` → **HTTP 200**.
+- **Monitoring Kubernetes (`monitoring`)** :
+  - **Prometheus K8s (`http://127.0.0.1:9091`)** : `1/1 Running`, cible **`juice-shop-k8s`** (`http://juice-shop.juice-shop.svc.cluster.local:80/metrics`) → **`health=up`**, `lastError=''`.
+  - **Grafana K8s (`http://127.0.0.1:3003/d/eg82il8oycmpsd/juice-shop-kubernetes-monitoring`)** : `1/1 Running`, **0 erreur de provisioning** après suppression du **BOM UTF-8** hérité de Windows dans `monitoring/grafana-dashboard-k8s.json` et `monitoring/prometheus-k8s.yml`.
+  - **3/3 panels vérifiés avec métriques réelles** :
+    - Panel 1 (`up{job="juice-shop-k8s"}`) = **`1`**
+    - Panel 2 (`process_resident_memory_bytes{job="juice-shop-k8s"}`) = **`157 683 712`** octets (~150,4 MiB)
+    - Panel 3 (`sum by (status_code) (rate(http_requests_count{job="juice-shop-k8s"}[5m]))`) = **`0.1754` req/s** (`2XX`)
+- **Monitoring Podman local de secours intact** : `jenkins` (`8080`), `juice-shop-local` (`3000`), `juice-shop-custom-test` (`3200`), `juice-shop-v2-test` (`3201`), `prometheus-local` (`9090`, target **`up`**), `grafana-local` (`3001`) → tous **HTTP 200**. `upbeat_taussig` reste arrêté.
+- **Ressources finales** : **`C:` `13,56 Go` libres** (bien au-dessus de `6 Go`) | **`RAM` `2,01 Go` libres** (les 2 VMs Podman + Chrome + VS Code tournent simultanément ; fermer Chrome/VS Code inutilisés libérera encore ~3–4 Go pour demain).
 
-## 2. Création de `podman-k8s` interrompue par les garde-fous ressources
-Mesures **réelles après la fin du Build #26** :
-- **Disque `C:`** : **`9,97 Go` libres** (`227,80 Go` utilisés) — `podman-machine-default\ext4.vhdx` a atteint **`25,68 Go`** suite aux builds Jenkins #25 et #26 (contre `13,78 Go` libres avant Build #26).
-- **RAM Windows** : **`4,81 Go` libres** (`31,73 Go` total) — `vmmem` (WSL2) consomme **`11 318 Mo`**.
-- **Règle de sécurité appliquée** :
-  - Créer `podman-k8s` + Kind + Juice Shop V2 + Prometheus + Grafana (~**4,5 à 6,0 Go** disque) aurait fait descendre `C:` à **`~4,0–5,5 Go` libres** (**sous votre seuil strict de `6 Go`**).
-  - Allouer **`3 Go` RAM** à `podman-k8s` n'aurait laissé que **`~1,8 Go` RAM libres** sur Windows (risque réel de ralentissement/crash avant la soutenance).
-- **Décision** : `podman-k8s` n'a **pas** été créée ; aucune image téléchargée ; `podman-machine-default`, Jenkins, ses volumes et le monitoring local restent **100 % intacts**.
+## 2. Limitations mineures documentées
+- **`PathRestriction` Jenkins** : l'option `Excluded Regions: docs/.*` configurée dans `config.xml` affiche un avertissement `DEPRECATED` sur un job Pipeline (`<lightweight>true</lightweight>`) et n'a pas empêché **Build #27** sur `70851972b`. Solution future : migrer vers le *Pipeline-native SCM polling* ou désactiver temporairement Poll SCM avant les commits purement documentaires.
+- **Port-forwards Kubernetes** (`3202`, `9091`, `3003`) : liés à `127.0.0.1` tant que les processus `kubectl port-forward` sont actifs (commandes exactes de relance dans `docs/presentation/04-demo-secours-et-checklist.md`).
+- **Artifacts GitHub Actions (`zip`)** : HTTP `401` sans token d'authentification ; le mécanisme Jenkins utilise l'API publique `check-runs` sans token requis.
+- **Sécurité intentionnelle** : l'avis npm `1253684` (`tar`) n'a pas été corrigé et la baseline reste `INITIAL_UNREVIEWED`.
 
-## 3. Options concrètes pour demain
-1. **Recommandée pour demain (risque zéro)** : présenter le projet avec **GHA Workflow #18**, **Jenkins Build #25 (`SUCCESS`) + Build #26 (couplage Gate GHA `BLOCKED` + 4/4 scans + 9 artefacts + Discord)**, **monitoring live Prometheus/Grafana (`127.0.0.1:9090` / `3001`)**, `terraform validate` et `promtool` OK — et expliquer honnêtement le garde-fou ressources (`9,97 Go` disque / `4,81 Go` RAM libres).
-2. **Pour déployer Kind + K8s + Terraform avant demain** : libérer d'abord **au moins `5–6 Go`** sur `C:` (hors volumes Jenkins/Trivy/Nuclei) et fermer les applications inutilisées pour remonter la RAM libre au-delà de **`7–8 Go`**, puis confirmer la relance de `podman-k8s` (`--cpus 2 --memory 3072 --disk-size 20`).
-
-## 4. Commit local en attente de push
-- Documentation actualisée (`docs/FINALIZATION-STATUS.md`, `docs/presentation/03-resultats-et-comparatifs.md`, `docs/presentation/06-integration-gha-jenkins.md`) — en attente de votre autorisation avant tout `git push`.
+## 3. Commits locaux en attente d'autorisation de push
+*(Voir le bilan final — aucun push effectué après `70851972b`.)*
