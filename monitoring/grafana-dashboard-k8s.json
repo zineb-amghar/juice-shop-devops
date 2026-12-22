@@ -1,0 +1,25 @@
+﻿{
+  "title": "Juice Shop - Kubernetes Monitoring",
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Instance Status (up)",
+      "targets": [{ "expr": "up{job=\"juice-shop-k8s\"}" }]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Memory Usage (Resident Bytes)",
+      "targets": [{ "expr": "process_resident_memory_bytes{job=\"juice-shop-k8s\"}" }]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "HTTP Requests Rate",
+      "targets": [{ "expr": "rate(http_requests_total{job=\"juice-shop-k8s\"}[5m])" }]
+    }
+  ]
+}
