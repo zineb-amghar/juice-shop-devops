@@ -216,16 +216,50 @@ jobs:
         run: |
           mkdir -p reports
 
+          scan_status=0
+
           semgrep scan \
             --config p/security-audit \
             --metrics=off \
             --strict \
             --json \
             --output "$RUNNER_TEMP/semgrep-report.json" \
-            routes lib frontend
+            routes lib frontend || scan_status=$?
 
-          jq -e '.results | arrays' \
+          echo "Semgrep exit code: $scan_status"
+
+          if [ ! -s "$RUNNER_TEMP/semgrep-report.json" ]; then
+            echo "::error::Semgrep report missing or empty"
+            exit 1
+          fi
+
+          jq -e '
+            type == "object" and
+            (.results | type == "array") and
+            (.errors | type == "array")
+          ' "$RUNNER_TEMP/semgrep-report.json" > /dev/null
+
+          echo "Semgrep diagnostic summary:"
+
+          jq '{
+            findings: (.results | length),
+            errors: [
+              .errors[] | {
+                code: .code,
+                level: .level,
+                type: .type
+              }
+            ]
+          }' "$RUNNER_TEMP/semgrep-report.json"
+
+          if [ "$scan_status" -ne 0 ]; then
+            echo "::error::Semgrep returned exit code $scan_status"
+            exit "$scan_status"
+          fi
+
+          jq -e '.errors | length == 0' \
             "$RUNNER_TEMP/semgrep-report.json" > /dev/null
+
 
       - name: Resume des resultats
         run: |
