@@ -7,19 +7,34 @@
       "id": 1,
       "type": "stat",
       "title": "Instance Status (up)",
-      "targets": [{ "expr": "up{job=\"juice-shop-k8s\"}" }]
+      "targets": [
+        {
+          "expr": "up{job=\"juice-shop-k8s\"}",
+          "legendFormat": "{{instance}}"
+        }
+      ]
     },
     {
       "id": 2,
       "type": "timeseries",
       "title": "Memory Usage (Resident Bytes)",
-      "targets": [{ "expr": "process_resident_memory_bytes{job=\"juice-shop-k8s\"}" }]
+      "targets": [
+        {
+          "expr": "process_resident_memory_bytes{job=\"juice-shop-k8s\"}",
+          "legendFormat": "RSS Memory"
+        }
+      ]
     },
     {
       "id": 3,
       "type": "timeseries",
       "title": "HTTP Requests Rate",
-      "targets": [{ "expr": "rate(http_requests_total{job=\"juice-shop-k8s\"}[5m])" }]
+      "targets": [
+        {
+          "expr": "sum by (status_code) (rate(http_requests_count{job=\"juice-shop-k8s\"}[5m]))",
+          "legendFormat": "{{status_code}}"
+        }
+      ]
     }
   ]
 }
