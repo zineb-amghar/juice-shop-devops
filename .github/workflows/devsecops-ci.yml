@@ -390,3 +390,102 @@ jobs:
         run: |
           jq -e '.errors | length == 0' \
             "$RUNNER_TEMP/njsscan-report.json" > /dev/null
+
+  hadolint-scan:
+    name: Hadolint Dockerfile Security Scan
+    needs: source-verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      HADOLINT_IMAGE: docker.io/hadolint/hadolint@sha256:d2379187565f61736e5283ecf8271a90d7d03f35597fb9128a5586e17976f1c6
+
+    steps:
+      - name: Recuperation du code source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Verification de Podman
+        run: podman --version
+
+      - name: Recuperation de Hadolint
+        run: |
+          podman pull "$HADOLINT_IMAGE"
+          podman run --rm --network none \
+            "$HADOLINT_IMAGE" hadolint --version
+
+      - name: Verification du Dockerfile
+        run: test -s Dockerfile
+
+      - name: Test de controle Hadolint
+        run: |
+          printf 'FROM ubuntu\n' | \
+            podman run --rm -i --network none \
+            "$HADOLINT_IMAGE" \
+            hadolint --format json --no-fail - \
+            > "$RUNNER_TEMP/hadolint-test.json"
+
+          jq -e 'any(.[]; .code == "DL3006")' \
+            "$RUNNER_TEMP/hadolint-test.json" > /dev/null
+
+          echo "Test de detection Hadolint valide"
+
+      - name: Analyse du Dockerfile
+        run: |
+          mkdir -p reports
+
+          podman run --rm -i --network none \
+            "$HADOLINT_IMAGE" \
+            hadolint --format json --no-fail - \
+            < Dockerfile \
+            > reports/hadolint-report.json
+
+          jq -e 'type == "array" and all(.[]; has("code") and has("level") and has("line"))' \
+            reports/hadolint-report.json > /dev/null
+
+      - name: Resume des resultats
+        run: |
+          jq '{
+            scanner: "Hadolint",
+            file: "Dockerfile",
+            total_findings: length,
+            errors: ([.[] | select(.level == "error")] | length),
+            warnings: ([.[] | select(.level == "warning")] | length),
+            info: ([.[] | select(.level == "info")] | length),
+            style: ([.[] | select(.level == "style")] | length),
+            by_rule: (
+              group_by(.code) |
+              map({
+                rule: .[0].code,
+                severity: .[0].level,
+                count: length
+              })
+            ),
+            findings: [
+              .[] | {
+                rule: .code,
+                severity: .level,
+                line: .line,
+                message: .message
+              }
+            ]
+          }' reports/hadolint-report.json \
+            > reports/hadolint-summary.json
+
+          cat reports/hadolint-summary.json
+
+          echo "## Hadolint Dockerfile Security Scan" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat reports/hadolint-summary.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Archivage des rapports Hadolint
+        uses: actions/upload-artifact@v5
+        with:
+          name: hadolint-security-report
+          path: |
+            reports/hadolint-report.json
+            reports/hadolint-summary.json
+          retention-days: 14
+          if-no-files-found: error
