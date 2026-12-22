@@ -159,6 +159,34 @@ class SecurityGateTests(unittest.TestCase):
 
         self.assertEqual(result, 1)
         self.assertIn("new High/Critical npm advisory", output)
+        self.assertIn("Advisory ID: 200", output)
+
+    def test_failure_prints_sorted_new_advisory_ids(self):
+        npm_audit = {
+            "vulnerabilities": {
+                "known-package": {
+                    "via": [
+                        {"source": 100, "severity": "high"},
+                        {"source": 205, "severity": "high"},
+                        {"source": 201, "severity": "critical"}
+                    ]
+                }
+            }
+        }
+
+        result, output = self.run_gate(
+            self.gitleaks,
+            self.semgrep,
+            npm_audit
+        )
+
+        self.assertEqual(result, 1)
+        self.assertIn("2 new High/Critical npm advisory(ies)", output)
+        pos_201 = output.find("Advisory ID: 201")
+        pos_205 = output.find("Advisory ID: 205")
+        self.assertNotEqual(pos_201, -1)
+        self.assertNotEqual(pos_205, -1)
+        self.assertLess(pos_201, pos_205)
 
     def test_warning_with_new_moderate_advisory(self):
         npm_audit = {

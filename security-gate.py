@@ -351,6 +351,11 @@ def main():
             f"{len(n_new_high)} new High/Critical npm advisory(ies)"
         )
 
+        for advisory_id in sorted(n_new_high):
+            failures.append(
+                f"  Advisory ID: {advisory_id}"
+            )
+
     if n_escalations:
         failures.append(
             f"{len(n_escalations)} npm severity escalation(s)"
