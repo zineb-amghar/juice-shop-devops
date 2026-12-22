@@ -1,49 +1,184 @@
-# Statut de finalisation DevSecOps — OWASP Juice Shop
 
-*Dernière mise à jour : 2026-12-22*
-*Branche de travail : `riham-security` (aucun merge vers `master`, aucun outil hors périmètre)*
+# Statut de finalisation — OWASP Juice Shop DevSecOps
 
-## Périmètre définitif retenu
-Git, GitHub, GitHub Actions, Jenkins, Gitleaks, Semgrep, Njsscan, Hadolint, npm audit, Trivy (Filesystem, Config, Image), Postman, Newman, OWASP ZAP, Nuclei, Podman, Kubernetes, Kind, Terraform, Prometheus, Grafana, Discord et le Security Gate Python.
+Dernière mise à jour : 22 décembre 2026
+Branche collective : integration-final
 
-**Exclus définitivement** : Grype, Dockle, DefectDojo, SonarQube (remplacé par Semgrep), MScanner.
+## 1. Intégration collective
 
----
+Les contributions des cinq membres sont réunies dans une branche
+d'intégration locale, sans fusion vers master.
 
-## 1. Toutes les fonctionnalités validées en direct
-- **Nettoyage ciblé non destructif** :
-  - `npm.cmd cache clean --force`, `python -m pip cache purge` (`955,4 Mo`), fichiers temporaires `>24h` non verrouillés (`823,78 Mo`). Aucun fichier personnel (`Downloads`, `Documents`, `Desktop`) ni archive V1/V2 ni rapport touchés.
-  - `podman --connection podman-machine-default image prune -f` (sans `-a`, sans `system prune`, aucun volume/conteneur/image taguée supprimé) : stockage images ramené de `14,43 Go` (82 images) à `8,15 Go` (34 images).
-- **GitHub Actions Workflow #18 (`97f29f449`)** : **8/8 scanners `success`** (dont **Semgrep**), **`Security Gate` `failure` volontaire** (`security-gate-result` `356B`). Avis bloquant confirmé localement : **`1253684`** (`GHSA-9239-v992-p74f`, `tar 6.2.1` / `7.5.24`). Baseline `INITIAL_UNREVIEWED` intacte.
-- **Security Gate Python** : **12/12 tests unitaires OK** (`0.118s`), affichage trié des `Advisory ID`.
-- **Jenkins (sur `podman-machine-default`, `Default=true`, `http://localhost:8080`)** :
-  - **Build #25 (`SUCCESS`)** : référence verte complète (`lastStableBuild = 25`).
-  - **Build #26 (`97f29f449`)** : validation complète du couplage Gate GHA (`BLOCKED`, `promotionAllowed=false`), image `ci-26-97f29f449eeb` (`USER 65532`), Trivy **42 (35/7)**, Newman **32/32**, ZAP **3**, Nuclei **12 `info`**, **9/9 artefacts archivés**, **`Decision de promotion` : `FAILURE` volontaire**, **`Notification Discord envoyee`**.
-  - **Build #27 (`70851972b`)** : déclenché malgré `PathRestriction` (avertissement Jenkins `DEPRECATED` avec `<lightweight>true</lightweight>`) — mêmes résultats propres (`BLOCKED`, Trivy 42, Newman 32/32, ZAP 3, Nuclei 12, Discord envoyé).
-- **Seconde machine Podman rootful isolée `podman-k8s`** :
-  - 2 vCPU, 3 GiB RAM, 20 Go sparse disk ; `podman-machine-default` reste **`Default=true`**.
-  - Cluster **Kind `juice`** (`juice-control-plane`, Kubernetes **`v1.37.0`**) : **`Ready`**, tous les pods système `1/1 Running`.
-  - `kubectl.exe v1.36.1` restauré dans `C:\Users\MON PC\tools\` (SHA-256 `538F4229...13900` vérifié).
-  - 3 images chargées dans Kind **sans retéléchargement Internet** : `localhost/juice-shop:devsecops-v2` (depuis `juice-shop-v2.tar` vérifié SHA-256), `docker.io/prom/prometheus:v3.2.1`, `docker.io/grafana/grafana-oss:11.5.2`.
-- **Terraform + Kubernetes (`juice-shop`)** :
-  - `terraform init`, `terraform validate`, `terraform plan` (**`3 to add, 0 to change, 0 destroyed`**), **`terraform apply`** réussi (`Apply complete!`).
-  - `deployment.apps/juice-shop` : **`1/1 Running`**, image `localhost/juice-shop:devsecops-v2`, non-root `65532`, readiness/liveness probes actives sur `/`.
-  - Accessible localement : **`http://127.0.0.1:3202/`**, `/api/Products` et `/metrics` → **HTTP 200**.
-- **Monitoring Kubernetes (`monitoring`)** :
-  - **Prometheus K8s (`http://127.0.0.1:9091`)** : `1/1 Running`, cible **`juice-shop-k8s`** (`http://juice-shop.juice-shop.svc.cluster.local:80/metrics`) → **`health=up`**, `lastError=''`.
-  - **Grafana K8s (`http://127.0.0.1:3003/d/eg82il8oycmpsd/juice-shop-kubernetes-monitoring`)** : `1/1 Running`, **0 erreur de provisioning** après suppression du **BOM UTF-8** hérité de Windows dans `monitoring/grafana-dashboard-k8s.json` et `monitoring/prometheus-k8s.yml`.
-  - **3/3 panels vérifiés avec métriques réelles** :
-    - Panel 1 (`up{job="juice-shop-k8s"}`) = **`1`**
-    - Panel 2 (`process_resident_memory_bytes{job="juice-shop-k8s"}`) = **`157 683 712`** octets (~150,4 MiB)
-    - Panel 3 (`sum by (status_code) (rate(http_requests_count{job="juice-shop-k8s"}[5m]))`) = **`0.1754` req/s** (`2XX`)
-- **Monitoring Podman local de secours intact** : `jenkins` (`8080`), `juice-shop-local` (`3000`), `juice-shop-custom-test` (`3200`), `juice-shop-v2-test` (`3201`), `prometheus-local` (`9090`, target **`up`**), `grafana-local` (`3001`) → tous **HTTP 200**. `upbeat_taussig` reste arrêté.
-- **Ressources finales** : **`C:` `13,56 Go` libres** (bien au-dessus de `6 Go`) | **`RAM` `2,01 Go` libres** (les 2 VMs Podman + Chrome + VS Code tournent simultanément ; fermer Chrome/VS Code inutilisés libérera encore ~3–4 Go pour demain).
+| Membre | Contribution | Commit |
+|---|---|---|
+| Riham | CI/CD, automatisation et remédiation V4 | 0fd0ad233 |
+| Hiba | SAST, SCA et Security Gate | 2d439b033 |
+| Fatima | Tests API et DAST | 468a1a085 |
+| Loubna | Trivy et monitoring | 405e983e7 |
+| Zineb | Infrastructure et déploiement | 6367dc285 |
 
-## 2. Limitations mineures documentées
-- **`PathRestriction` Jenkins** : l'option `Excluded Regions: docs/.*` configurée dans `config.xml` affiche un avertissement `DEPRECATED` sur un job Pipeline (`<lightweight>true</lightweight>`) et n'a pas empêché **Build #27** sur `70851972b`. Solution future : migrer vers le *Pipeline-native SCM polling* ou désactiver temporairement Poll SCM avant les commits purement documentaires.
-- **Port-forwards Kubernetes** (`3202`, `9091`, `3003`) : liés à `127.0.0.1` tant que les processus `kubectl port-forward` sont actifs (commandes exactes de relance dans `docs/presentation/04-demo-secours-et-checklist.md`).
-- **Artifacts GitHub Actions (`zip`)** : HTTP `401` sans token d'authentification ; le mécanisme Jenkins utilise l'API publique `check-runs` sans token requis.
-- **Sécurité intentionnelle** : l'avis npm `1253684` (`tar`) n'a pas été corrigé et la baseline reste `INITIAL_UNREVIEWED`.
+88 fichiers complémentaires intégrés.
 
-## 3. Commits locaux en attente d'autorisation de push
-*(Voir le bilan final — aucun push effectué après `70851972b`.)*
+## 2. Périmètre technique
+
+- Git et GitHub
+- GitHub Actions
+- Jenkins
+- Gitleaks
+- Semgrep
+- Njsscan
+- Hadolint
+- npm audit
+- Trivy FS, Config et Image
+- Postman et Newman
+- OWASP ZAP
+- Nuclei
+- Podman
+- Kind et Kubernetes
+- Terraform
+- Prometheus et Grafana
+- Discord
+- Security Gate Python
+
+Outils exclus : Grype, Dockle, DefectDojo, SonarQube et MScanner.
+
+## 3. Validation CI/CD
+
+Résultats obtenus sur la branche riham-security :
+
+| Composant | Résultat |
+|---|---|
+| GitHub Actions | 9/9 jobs SUCCESS |
+| Jenkins Build 28 | SUCCESS |
+| Security Gate | 12/12 tests unitaires réussis |
+| Décision de promotion | Autorisée |
+| Newman | 32/32 assertions réussies |
+| OWASP ZAP | 59 PASS, 3 WARN, 0 FAIL |
+| Nuclei | 12 résultats informatifs |
+| Discord | Notification envoyée |
+
+Les builds 26 et 27 ont démontré le blocage de la promotion
+lorsque le Security Gate échoue.
+
+Le build 28 a démontré le succès après remédiation.
+
+La validation de la branche integration-final reste à effectuer.
+
+## 4. Remédiation V4
+
+Corrections réalisées :
+
+- tar : version 8.1.12
+- domutils : version 4.1.2
+- CycloneDX npm : version 7.0.1
+- Génération du SBOM
+- Exécution non-root avec UID 65532
+
+### Résultats Trivy Image
+
+| Sévérité | V2 | V4 |
+|---|---:|---:|
+| HIGH | 35 | 15 |
+| CRITICAL | 7 | 6 |
+| Total | 42 | 21 |
+
+Réduction observée : 50 %.
+
+La base Trivy a pu évoluer entre les analyses.
+
+### Résultats npm audit
+
+Nombre d'avis distincts avant remédiation : 79.
+Nombre d'avis distincts après remédiation : 35.
+
+Réduction observée : 55,7 %.
+
+Aucun nouvel avis HIGH ou CRITICAL bloquant après correction,
+selon la baseline et les règles du Security Gate.
+
+### Validation fonctionnelle
+
+- Application V4 accessible.
+- API Products accessible.
+- SQLite fonctionnel.
+- Newman : 32 assertions réussies.
+- Catalogue des 118 challenges conservé.
+
+Tous les challenges n'ont pas été testés individuellement.
+
+## 5. Infrastructure
+
+Deux machines Podman distinctes :
+
+- podman-machine-default : CI/CD et tests.
+- podman-k8s : infrastructure Kubernetes.
+
+Cluster Kind : juice.
+Contexte Kubernetes : kind-juice.
+Namespace applicatif : juice-shop.
+Namespace monitoring : monitoring.
+
+Terraform a permis de déployer la version V2 avec succès.
+
+La migration Kubernetes vers V4 reste à valider.
+
+## 6. Monitoring
+
+Monitoring Podman local et Kubernetes validés sur V2.
+
+Prometheus collecte les métriques de Juice Shop.
+
+Grafana présente trois indicateurs principaux :
+
+- Disponibilité de l'application.
+- Consommation mémoire.
+- Taux de requêtes HTTP.
+
+La validation du monitoring après migration V4 reste à effectuer.
+
+## 7. Interfaces locales
+
+| Service | Port |
+|---|---:|
+| Jenkins | 8080 |
+| Juice Shop V4 Podman | 3204 |
+| Juice Shop Kubernetes | 3202 |
+| Prometheus Podman | 9090 |
+| Grafana Podman | 3001 |
+| Prometheus Kubernetes | 9091 |
+| Grafana Kubernetes | 3003 |
+
+Les interfaces sont réservées à un environnement local.
+
+## 8. Limitations
+
+- Juice Shop reste volontairement vulnérable.
+- La baseline initiale reste INITIAL_UNREVIEWED.
+- Le Security Gate ne couvre pas tous les scanners.
+- Les résultats informatifs et erreurs Nuclei doivent être interprétés.
+- La compatibilité exhaustive des dépendances reste à vérifier.
+- Le déploiement Kubernetes reste manuel.
+- Poll SCM Jenkins est temporairement suspendu.
+- Les port-forwards nécessitent des processus actifs.
+- Aucun déploiement en production.
+
+## 9. Checklist finale
+
+- [x] Intégration des cinq membres
+- [x] Automatisation des analyses
+- [x] Security Gate Python
+- [x] Validation du blocage de promotion
+- [x] Remédiation V4
+- [x] Validation GitHub Actions sur riham-security
+- [x] Validation Jenkins Build 28
+- [x] Déploiement Kubernetes V2
+- [x] Monitoring Prometheus et Grafana V2
+- [x] README collectif
+- [ ] Audit des secrets et des captures
+- [ ] Migration Kubernetes V4
+- [ ] Validation monitoring V4
+- [ ] Validation GitHub Actions integration-final
+- [ ] Validation Jenkins integration-final
+- [ ] Fusion vers master après accord du groupe
+- [ ] Rapport final
+- [ ] Présentation et démonstration
