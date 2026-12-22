@@ -10,7 +10,7 @@ L'objectif est également de préparer l'automatisation des tests de sécurité 
 
 - **Postman / Newman** : tests fonctionnels et automatisés des API REST.
 - **OWASP ZAP** : analyse dynamique des vulnérabilités web (DAST).
-- **Nuclei** : scanner complémentaire permettant de rechercher des vulnérabilités potentielles à l'aide de templates de sécurité. Son utilisation comme alternative à MScan reste à confirmer avec l'enseignant.
+- **Nuclei** : scanner complémentaire permettant de rechercher des vulnérabilités potentielles à l'aide de templates de sécurité. Il est utilisé dans le cadre des tests de sécurité applicative du projet.
 
 ## 3. Structure du dossier
 
@@ -79,13 +79,11 @@ Lors de l'exécution documentée du 14/12/2026 :
 | Indicateur | Résultat |
 |---|---:|
 | Requêtes exécutées | 10 |
-| Assertions exécutées | 17 |
+| Assertions exécutées | 31 |
 | Assertions échouées | 0 |
-| Requêtes sans assertions | 4 |
+| Requêtes sans assertions | 0 |
 
-**Remarque :** l'absence d'assertions échouées ne signifie pas que toutes les requêtes ont retourné un code HTTP 200. La requête de création de compte a notamment retourné HTTP 400 lors d'un essai. La requête d'ajout au panier a été exclue de la copie Newman après avoir retourné HTTP 500, tout en restant conservée dans la collection originale.
-
-Quatre requêtes doivent encore être complétées par des assertions automatiques.
+**Remarque :** l'absence d'assertions échouées ne signifie pas que toutes les requêtes ont retourné un code HTTP 200. Certaines requêtes vérifient volontairement des réponses HTTP différentes, conformément au scénario de test.Quatre requêtes doivent encore être complétées par des assertions automatiques.
 
 ### 5.3 Rapports générés
 
@@ -117,7 +115,6 @@ Les captures d'écran des tests Postman et des résultats Newman sont conservée
 - [x] Installation de Newman.
 - [x] Génération du rapport HTML Newman.
 - [x] Génération du rapport JUnit XML.
-- [ ] Compléter les assertions des requêtes restantes.
 - [x] Configuration du proxy OWASP ZAP.
 - [x] Réalisation d'une analyse passive avec OWASP ZAP.
 - [x] Génération du rapport HTML ZAP.
@@ -125,8 +122,9 @@ Les captures d'écran des tests Postman et des résultats Newman sont conservée
 - [x] Téléchargement des templates Nuclei.
 - [x] Exécution d'un scan complémentaire avec Nuclei.
 - [x] Documentation des résultats du scan Nuclei.
-- [ ] Confirmation de l'acceptation de Nuclei comme alternative à MScan par l'enseignant.
 - [ ] Préparation des scripts pour l'intégration Jenkins.
+- [x] Génération du rapport HTML ZAP.
+- [x] Génération du rapport XML ZAP pour l'exploitation des résultats.
 
 ## 9. Intégration DevSecOps
 
@@ -145,7 +143,8 @@ OWASP ZAP (Zed Attack Proxy) permet d'analyser l'application OWASP Juice Shop pe
 - Outil : OWASP ZAP 2.17.1.
 - Application cible : `http://localhost:3000`.
 - Type d'analyse : Passive Scan.
-- Rapport HTML : `reports/zap/2026-12-17-ZAP-Report-localhost.html`.
+- Rapport HTML : `reports/zap/2026-12-19-ZAP-Report-localhost.html`.
+- Rapport XML : `reports/zap/2026-12-22-ZAP-Report-localhost.xml`.
 
 ### 10.3 Méthodologie
 
@@ -175,11 +174,13 @@ Les alertes observées comprennent notamment :
 - Les alertes informatives et celles de faible confiance doivent être interprétées avec prudence.
 - Les résultats concernant les domaines externes ne sont pas considérés comme des résultats de l'application cible.
 
-### 10.6 Rapport
+### 10.6 Rapports
 
-Le rapport détaillé est disponible dans :
+Les rapports détaillés sont disponibles dans :
 
-`reports/zap/2026-12-17-ZAP-Report-localhost.html`
+- `reports/zap/2026-12-19-ZAP-Report-localhost.html` : rapport HTML.
+- `reports/zap/2026-12-22-ZAP-Report-localhost.xml` : rapport XML destiné à l'exploitation des résultats.
+
 
 ## 11. Nuclei : scan complémentaire de sécurité
 
@@ -208,9 +209,7 @@ Nuclei et ses templates ont été installés sur le disque D afin de limiter l'u
 
 Commande utilisée :
 
-```powershell
-& "D:\Nuclei\nuclei.exe" -u http://127.0.0.1:3000 -t "D:\Nuclei\templates" -o "D:\Nuclei\nuclei-results.txt"
-```
+& "D:\Nuclei\nuclei.exe" -u http://127.0.0.1:3000 -jsonl -o "D:\Nuclei\nuclei-results.jsonl"
 
 ### 11.4 Résultats obtenus
 
@@ -218,14 +217,19 @@ Commande utilisée :
 |---|---:|
 | Version de Nuclei | v3.11.1 |
 | Version des templates | v10.5.4 |
-| Templates chargés | 11 734 |
-| Connexions HTTP | 4 221 |
-| Durée du scan | 7 minutes |
+| Templates chargés et exécutés | 11 734 |
+| Templates regroupés (clustering) | 2 778 |
+| Connexions HTTP | 4 297 |
+| Durée du scan | Environ 7 minutes |
 | Correspondances détectées | 0 |
 
-Le scan s'est terminé correctement avec le message :
+Le scan s'est terminé avec le message :
 
 `Scan completed in 7m. 0 matches found.`
+
+Le fichier JSONL est vide, car aucune correspondance n'a été détectée. Un rapport récapitulatif au format Markdown a été généré dans :
+
+`reports/nuclei/2026-12-22-Nuclei-Report.md`
 
 ### 11.5 Interprétation et limites
 
@@ -234,6 +238,9 @@ Aucune correspondance n'a été détectée par les templates utilisés pendant c
 Ce résultat ne garantit pas l'absence de vulnérabilités dans l'application. Nuclei ne couvre pas tous les types de vulnérabilités et les résultats dépendent notamment des templates exécutés et du périmètre du scan.
 
 Le fichier de sortie `nuclei-results.txt` a été créé, mais sa taille est de 0 octet, ce qui est cohérent avec l'absence de correspondances détectées.
+L'absence de correspondances ne garantit pas l'absence de vulnérabilités. Les résultats sont limités aux templates exécutés et à la cible analysée.
+
+Un avertissement concernant une syntaxe de protocole obsolète a été affiché. Trois ports locaux (9780, 5814 et 4040) étaient inaccessibles pendant le scan.
 
 ### 11.6 Rapport
 
