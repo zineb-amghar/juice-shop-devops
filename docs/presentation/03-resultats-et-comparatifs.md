@@ -5,7 +5,7 @@
 |---|---|---|---|
 | SCM / Hébergement | Git & GitHub | Versioning, branches par membre | Opérationnel |
 | CI (Cloud) | GitHub Actions | 9 jobs automatisés + Security Gate | Opérationnel (Workflow #17 : 8/8 scanners SUCCESS, Gate bloque `tar` `1253684`) |
-| CI/CD (Local) | Jenkins | Pipeline conteneurisée, artefacts, Discord, Gate GHA | Opérationnel (**Build #25 SUCCESS** ; couplage Gate GHA implémenté, à exécuter après push) |
+| CI/CD (Local) | Jenkins | Pipeline conteneurisée, artefacts, Discord, Gate GHA | Opérationnel (**Build #25 SUCCESS** ; **Build #26** : 4/4 scans OK + **blocage volontaire** Gate GHA + Discord) |
 | Secrets | Gitleaks | Détection de secrets (fichiers + historique Git) | Opérationnel dans GHA (Workflow #17 SUCCESS) |
 | SAST | Semgrep | Analyse statique du code (`p/security-audit`) | Opérationnel dans GHA (Workflow #17 SUCCESS ; diagnostics `e817f76d3` prêts) |
 | SAST | Njsscan | Analyse statique Node.js & templates | Opérationnel dans GHA (Workflow #17 SUCCESS) |
@@ -28,7 +28,9 @@
 | Outil / Source | Périmètre | Résultat exact vérifié | Remarque méthodologique |
 |---|---|---|---|
 | **GHA Workflow #16 (`f338488bd`)** | 9 jobs | 7 SUCCESS, **Semgrep FAILURE** (code 2), Security Gate `skipped` | Diagnostic renforcé dans `e817f76d3` |
+| **GHA Workflow #18 (`97f29f449`)** | 9 jobs | **8/8 scanners SUCCESS** (dont Semgrep), **Security Gate FAILURE** | Blocage **volontaire** (`security-gate-result` 356B vs 342B) |
 | **GHA Workflow #17 (`975883e02`)** | 9 jobs | **8/8 scanners SUCCESS** (dont Semgrep), **Security Gate FAILURE** | Blocage **volontaire** de politique (artifact HTTP 401 sans auth) |
+| **Jenkins Build #26 (`97f29f449`)** | Pipeline complète | **Gate `BLOCKED`**, Trivy **42 (35/7)**, Newman **32/32**, ZAP **3**, Nuclei **12 `info`**, **`Decision de promotion` : `FAILURE`**, **Discord envoyé** | **9/9 artefacts archivés** — preuve complète du couplage GHA → Jenkins |
 | **npm audit local (confirmation #17)** | `package-lock.json` | **33 packages vulnérables** (6 critical, 12 high, 13 moderate, 2 low) | **1 nouvel avis High** vs baseline : **`1253684`** (`GHSA-9239-v992-p74f`, `tar` `6.2.1` et `7.5.24`) |
 | **Security Gate (tests unitaires)** | `security-gate-tests/` | **12/12 OK** (`0.118s`) | Inclut nouveau test d'affichage trié des Advisory ID |
 | **Security Gate (baseline)** | `security-gate-baseline.json` | 74 Gitleaks, 5 Semgrep, 74 advisories npm | Statut `INITIAL_UNREVIEWED` (non modifiée) |

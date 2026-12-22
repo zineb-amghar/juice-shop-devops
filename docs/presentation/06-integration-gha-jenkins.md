@@ -1,6 +1,6 @@
 # Intégration implémentée : Jenkins × Security Gate GitHub Actions
 
-> **Statut : implémenté et testé localement (4/4 scénarios validés).** La validation complète de bout en bout dans Jenkins s'exécutera automatiquement après le push coordonné sur `riham-security`.
+> **Statut : implémenté, testé localement (4/4 scénarios) ET validé en direct dans Jenkins Build #26 (`97f29f449`).**
 
 ## Architecture réelle
 - **Script** : `scripts/check-gha-security-gate.ps1`
@@ -27,6 +27,12 @@
 | **SUCCESS (réel)** | SHA `975883e02`, check `Hadolint Dockerfile Security Scan` (`completed/success`) | `SUCCESS`, `Promotion: AUTORISEE` | `0` |
 | **UNAVAILABLE** | `https://127.0.0.1:1` | `UNAVAILABLE`, `Promotion: BLOQUEE` | `2` |
 | **MISSING / TIMEOUT** | Check inexistant, timeout `1s` | `BLOCKED (missing/timeout)`, `Promotion: BLOQUEE` | `1` |
+
+## Validation en direct — Jenkins Build #26 (`97f29f449eeb77c5825b0efc2a0f6598cf1efde2`)
+- `Verification Security Gate GitHub Actions` : **`BLOCKED`** (`status=completed conclusion=failure`, `promotionAllowed=false`), rapport archivé (`reports/gha-security-gate.json`).
+- Analyses locales isolées exécutées jusqu'au bout : Build image `ci-26-97f29f449eeb` (`USER 65532`), Trivy **42 (35 HIGH, 7 CRITICAL)**, Newman **32/32**, ZAP **3 alertes**, Nuclei **12 `info`**.
+- `Decision de promotion` : `ERROR: Promotion/deploiement bloque : Security Gate GitHub Actions = BLOCKED pour 97f29f449eeb77c5825b0efc2a0f6598cf1efde2` → statut Jenkins **`FAILURE`** volontaire.
+- **9/9 artefacts archivés** et **`Notification Discord envoyee`**.
 
 ## Limites connues
 - Le quota non authentifié GitHub REST API est de 60 requêtes/heure/IP (un `polling` à 20s pendant 15 min consomme jusqu'à 45 requêtes ; un token `checks:read` dans Jenkins Credentials est recommandé si les builds deviennent fréquents ou si le dépôt passe en privé).
