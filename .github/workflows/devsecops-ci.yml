@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - riham-security
+      - integration-final
 
 permissions:
   contents: read
