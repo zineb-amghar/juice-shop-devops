@@ -223,6 +223,7 @@ jobs:
             --config p/security-audit \
             --metrics=off \
             --strict \
+            --timeout 30 \
             --json \
             --output "$RUNNER_TEMP/semgrep-report.json" \
             routes lib frontend || scan_status=$?
