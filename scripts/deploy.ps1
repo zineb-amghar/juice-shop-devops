@@ -1,7 +1,7 @@
 
 param(
     [string]$ClusterName = "juice",
-    [string]$Image = "localhost/juice-shop:devsecops",
+    [string]$Image = "localhost/juice-shop:devsecops-v2",
     [string]$Namespace = "juice-shop"
 )
 

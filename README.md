@@ -1,153 +1,285 @@
-OWASP Juice Shop — DevSecOps Deployment
-This repository contains a DevSecOps project based on OWASP Juice Shop, an intentionally insecure web application used for security education and testing.
+# OWASP Juice Shop – DevSecOps Deployment
 
-The project adds a local deployment workflow using Podman, Kind, Kubernetes and Terraform. The upstream application documentation and complete feature overview are available in the official OWASP Juice Shop repository.
-Table of contents
-- Project overview
-- Technology stack
-- Repository structure
-- Deployment with Kind, Podman and Terraform
-  - Prerequisites
-  - Prepare the environment
-  - Deploy Juice Shop
-  - Verify the deployment
-  - Access the application
-  - Cleanup
-- Terraform configuration
-- Troubleshooting
-- References
-Project overview
-The goal of this project is to automate and validate the deployment of OWASP Juice Shop on a local Kubernetes cluster.
+## 1. Project Overview
 
-The deployment workflow:
-1. Uses a locally available Juice Shop container image.
-2. Transfers the image from Podman to the Kind cluster.
-3. Uses Terraform to manage the Kubernetes namespace, Deployment and Service.
-4. Checks that the application becomes ready.
-5. Exposes the application locally through Kubernetes port forwarding.
-Technology stack
-Technology	Purpose
-OWASP Juice Shop	Application under test
-Podman	Build and manage the local container image
-Kind	Run a local Kubernetes cluster
-Kubernetes	Orchestrate the application container
-Terraform	Provision and update Kubernetes resources
-PowerShell	Automate deployment and cleanup on Windows
-Repository structure
-The relevant project files are organized as follows:
+This repository contains a DevSecOps project based on OWASP Juice Shop, an intentionally insecure web application designed for security education and testing.
+
+The project automates the local deployment of OWASP Juice Shop using Podman, Kind, Kubernetes and Terraform.
+
+The deployment uses a customized Docker image:
+
+`localhost/juice-shop:devsecops-v2`
+
+## 2. Technology Stack
+
+| Technology | Role |
+|---|---|
+| Podman | Container management |
+| Kind | Local Kubernetes cluster |
+| Kubernetes | Container orchestration |
+| Terraform | Infrastructure automation |
+| PowerShell | Deployment and cleanup automation |
+| Newman | API testing |
+| Trivy | Container image security scanning |
+| Jenkins | CI/CD automation |
+
+## 3. Repository Structure
+
+```text
 juice-shop-devops/
-├── k8s/
+│
 ├── scripts/
-│   ├── package.mjs
 │   ├── deploy.ps1
 │   └── cleanup.ps1
+│
 ├── terraform-kind/
 │   ├── main.tf
 │   ├── variables.tf
 │   ├── outputs.tf
 │   └── .terraform.lock.hcl
-└── README.md
-The deploy.ps1 and cleanup.ps1 files should be present in scripts/ before using the commands documented below.
-Deployment with Kind, Podman and Terraform
-These instructions describe the local Windows PowerShell workflow used for this project.
-Prerequisites
-Install and make available in PATH:
+│
+├── k8s/
+├── README.md
+└── .gitignore
+```
+
+## 4. Prerequisites
+
+The following tools must be installed:
+
 - Podman
 - Kind
 - kubectl
 - Terraform
-- Windows PowerShell
-The workflow also expects:
-- A Podman machine that can be started.
-- An existing Kind cluster named juice, created with the Podman provider.
-- The local image localhost/juice-shop:devsecops.
-Note: The image tag must refer to the intended project image. Tagging an existing image with a new name does not rebuild or modify its contents.
+- PowerShell
 
-Prepare the environment
-From the repository root, select Podman as the Kind provider:
-$env:KIND_EXPERIMENTAL_PROVIDER = "podman"
-Start the Podman machine if it is not already running:
+## 5. Prepare the Environment
+
+### 5.1 Start Podman
+
+```powershell
 podman machine start
-Check that Podman is available:
-podman info
-Check that the Kind cluster exists:
+```
+
+### 5.2 Configure Kind to use Podman
+
+```powershell
+$env:KIND_EXPERIMENTAL_PROVIDER = "podman"
+```
+
+### 5.3 Verify the Kind cluster
+
+```powershell
 kind get clusters
-Check that the required image is available locally:
+kubectl get nodes
+```
+
+The cluster used in this project is named `juice`.
+
+## 6. Import the Juice Shop V2 Image
+
+Load the customized image into Podman:
+
+```powershell
+podman load -i .\juice-shop-v2.tar
+```
+
+Verify the image:
+
+```powershell
 podman images
-The image list should include:
-localhost/juice-shop   devsecops
-Deploy Juice Shop
-Run the deployment script from the repository root:
+```
+
+Expected image:
+
+```text
+localhost/juice-shop:devsecops-v2
+```
+
+## 7. Load the Image into Kind
+
+Export the image:
+
+```powershell
+podman save -o "$env:TEMP\juice-shop-v2.tar" localhost/juice-shop:devsecops-v2
+```
+
+Load it into the Kind cluster:
+
+```powershell
+kind load image-archive "$env:TEMP\juice-shop-v2.tar" --name juice
+```
+
+Verify that the image is available inside the Kind node:
+
+```powershell
+podman exec juice-control-plane crictl images
+```
+
+## 8. Deploy Juice Shop with Terraform
+
+The Terraform configuration is located in `terraform-kind/`.
+
+The default image is configured in `variables.tf`:
+
+```hcl
+variable "image" {
+  description = "Docker image for Juice Shop"
+  type        = string
+  default     = "localhost/juice-shop:devsecops-v2"
+}
+```
+
+### Automated deployment
+
+From the project root, execute:
+
+```powershell
 .\scripts\deploy.ps1
-The deployment script is intended to:
-- Check the required command-line tools and local image.
-- Export the image from Podman and load it into the Kind cluster.
-- Initialize Terraform.
-- Display and apply the Terraform plan.
-- Wait for the Kubernetes Deployment to become ready.
-- Display the resulting Pods and Service.
-If you need to perform the Terraform steps manually, use:
-Set-Location .\terraform-kind
+```
+
+The deployment script performs the following operations:
+
+1. Checks the required tools.
+2. Verifies Podman availability.
+3. Checks the local Juice Shop V2 image.
+4. Loads the image into the Kind cluster.
+5. Configures the Kubernetes context.
+6. Initializes Terraform.
+7. Executes Terraform plan.
+8. Applies the Terraform configuration.
+9. Waits for the Kubernetes Deployment to become ready.
+10. Displays Pods and Services.
+
+### Manual Terraform deployment
+
+Alternatively:
+
+```powershell
+cd terraform-kind
+
 terraform init
 terraform plan
 terraform apply
-Set-Location ..
-Verify the deployment
-Check the Pods:
+```
+
+## 9. Verify the Deployment
+
+Check the Kubernetes Pods:
+
+```powershell
 kubectl get pods -n juice-shop
+```
+
 Check the Service:
-kubectl get service -n juice-shop
-Check the Deployment rollout:
+
+```powershell
+kubectl get svc -n juice-shop
+```
+
+Check the Deployment:
+
+```powershell
+kubectl get deployment -n juice-shop
+```
+
+Check the rollout:
+
+```powershell
 kubectl rollout status deployment/juice-shop -n juice-shop
-The Juice Shop Pod should show 1/1 in the READY column and Running in the STATUS column.
-Access the application
+```
+
+Expected result:
+
+- Pod status: `Running`
+- Pod readiness: `1/1`
+- Service: `juice-shop`
+- Service type: `ClusterIP`
+
+## 10. Access the Application
+
 Start port forwarding:
+
+```powershell
 kubectl port-forward -n juice-shop svc/juice-shop 8080:80
-Keep this PowerShell window open while using the application, then open:
+```
+
+Open the application in your browser:
 
 http://localhost:8080
 
-To stop port forwarding, press Ctrl+C in the PowerShell window.
-Cleanup
-To remove the Kubernetes resources managed by Terraform, run:
-.\scripts\cleanup.ps1
-For non-interactive cleanup:
-.\scripts\cleanup.ps1 -AutoApprove
-Warning: Cleanup runs terraform destroy for the resources in the terraform-kind working directory. It removes the Terraform-managed Kubernetes resources, including the Juice Shop namespace and the resources inside it. It does not delete the Kind cluster or the Podman machine.
+Keep the PowerShell terminal running while accessing the application.
 
-Terraform configuration
-Terraform configuration is located in terraform-kind/.
-- main.tf defines the Kubernetes namespace, Deployment and Service.
-- variables.tf defines the Kubernetes context, namespace, image and replica count.
-- outputs.tf exposes the namespace and Service name.
-- .terraform.lock.hcl records the selected provider versions and should be committed to Git.
-The current configuration uses:
-image             = var.image
-image_pull_policy = "Never"
-The default image is:
-localhost/juice-shop:devsecops
-Because the image is loaded into the Kind node locally, Kubernetes is configured not to pull it from a remote registry.
-Troubleshooting
-Kind cannot connect to Docker
-If Kind tries to connect to Docker Desktop even though the cluster uses Podman, set the provider in the current PowerShell session:
+## 11. Cleanup
+
+To remove the Kubernetes resources managed by Terraform:
+
+```powershell
+.\scripts\cleanup.ps1
+```
+
+The script asks for confirmation before destroying the resources.
+
+To skip confirmation:
+
+```powershell
+.\scripts\cleanup.ps1 -AutoApprove
+```
+
+The cleanup script removes the Terraform-managed Kubernetes resources but does not delete the Kind cluster or Podman machine.
+
+## 12. Troubleshooting
+
+### Podman machine is not running
+
+```powershell
+podman machine start
+podman info
+```
+
+### Kind cannot find the image
+
+Make sure the Podman provider is configured:
+
+```powershell
 $env:KIND_EXPERIMENTAL_PROVIDER = "podman"
-Then retry the Kind command.
-Image is not found in the Kind cluster
-Confirm the image exists in Podman:
-podman images
-Export it and load the archive into the existing cluster:
-podman save -o "$env:TEMP\juice-shop-devsecops.tar" localhost/juice-shop:devsecops
-kind load image-archive "$env:TEMP\juice-shop-devsecops.tar" --name juice
-Confirm that the image is visible inside the Kind node:
-podman exec juice-control-plane crictl images
-Pod is not ready
-Inspect the Pod and its events:
-kubectl get pods -n juice-shop
+```
+
+Then reload the image:
+
+```powershell
+podman save -o "$env:TEMP\juice-shop-v2.tar" localhost/juice-shop:devsecops-v2
+
+kind load image-archive "$env:TEMP\juice-shop-v2.tar" --name juice
+```
+
+### Check Pod status
+
+```powershell
 kubectl describe pods -n juice-shop
+kubectl get pods -n juice-shop
+```
+
+### Check application logs
+
+```powershell
 kubectl logs deployment/juice-shop -n juice-shop
-References
-- OWASP Juice Shop — official repository
-- Kind documentation
-- Podman documentation
-- Kubernetes documentation
-- Terraform Kubernetes provider
+```
+
+## 13. Conclusion
+
+The project provides an automated local deployment workflow for OWASP Juice Shop using Podman, Kind, Kubernetes and Terraform.
+
+The customized V2 image is imported into Podman, loaded into the Kind cluster and deployed through Terraform.
+
+PowerShell scripts automate deployment and cleanup, making the workflow easier to reproduce and validate.
+
+The deployment is verified through Kubernetes resource checks and application accessibility.
+
+## 14. Official References
+
+- OWASP Juice Shop: https://owasp.org/www-project-juice-shop/
+- Podman: https://podman.io/
+- Kind: https://kind.sigs.k8s.io/
+- Kubernetes: https://kubernetes.io/docs/
+- Terraform: https://developer.hashicorp.com/terraform/docs

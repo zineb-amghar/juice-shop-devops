@@ -1,6 +1,6 @@
 
 param(
-    [string]$Image = "localhost/juice-shop:devsecops",
+    [string]$Image = "localhost/juice-shop:devsecops-v2",
     [switch]$AutoApprove
 )
 
