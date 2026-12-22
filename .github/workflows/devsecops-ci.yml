@@ -489,3 +489,162 @@ jobs:
             reports/hadolint-summary.json
           retention-days: 14
           if-no-files-found: error
+
+  trivy-fs-scan:
+    name: Trivy Filesystem Security Scan
+    needs: source-verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      TRIVY_IMAGE: docker.io/aquasec/trivy@sha256:2549d88efbca87517ad102cbd43e741624b5ecd04cb86fa17798774f5a80844c
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Prepare Trivy
+        run: |
+          podman --version
+          podman pull "$TRIVY_IMAGE"
+          podman run --rm "$TRIVY_IMAGE" --version
+          mkdir -p reports
+          test -s package-lock.json
+
+      - name: Run Trivy Filesystem scan
+        run: |
+          podman run --rm \
+            -v trivy-cache:/root/.cache/ \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            "$TRIVY_IMAGE" fs \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --skip-dirs /src/.git \
+            --skip-dirs /src/reports \
+            --exit-code 0 \
+            --format json /src \
+            > reports/trivy-fs-report.json
+
+      - name: Validate Trivy report
+        run: |
+          jq -e '
+            .SchemaVersion == 2 and
+            (.Results | type == "array") and
+            any(.Results[]; .Target == "package-lock.json")
+          ' reports/trivy-fs-report.json
+
+      - name: Generate security summary
+        run: |
+          jq '{
+            scanner: "Trivy Filesystem",
+            total: ([.Results[]?.Vulnerabilities[]?] | length),
+            high: ([.Results[]?.Vulnerabilities[]? |
+              select(.Severity == "HIGH")] | length),
+            critical: ([.Results[]?.Vulnerabilities[]? |
+              select(.Severity == "CRITICAL")] | length)
+          }' reports/trivy-fs-report.json \
+            > reports/trivy-fs-summary.json
+
+          cat reports/trivy-fs-summary.json
+
+          echo "## Trivy Filesystem Results" >> "$GITHUB_STEP_SUMMARY"
+          jq -r 'to_entries[] | "- \(.key): \(.value)"' \
+            reports/trivy-fs-summary.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Trivy Filesystem reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-fs-security-report
+          path: |
+            reports/trivy-fs-report.json
+            reports/trivy-fs-summary.json
+          retention-days: 14
+          if-no-files-found: error
+
+  trivy-config-scan:
+    name: Trivy Infrastructure Security Scan
+    needs: source-verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      TRIVY_IMAGE: docker.io/aquasec/trivy@sha256:2549d88efbca87517ad102cbd43e741624b5ecd04cb86fa17798774f5a80844c
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Prepare Trivy
+        run: |
+          podman --version
+          podman pull "$TRIVY_IMAGE"
+          podman run --rm "$TRIVY_IMAGE" --version
+          mkdir -p reports
+          test -s Dockerfile
+          test -s k8s/10-deployment.yaml
+          test -s terraform-kind/main.tf
+          test -s terraform/main.tf
+
+      - name: Scan infrastructure configurations
+        run: |
+          for target in k8s terraform-kind terraform Dockerfile; do
+            name=$(echo "$target" | tr '[:upper:]' '[:lower:]')
+
+            echo "Scanning $target"
+
+            podman run --rm \
+              -v trivy-cache:/root/.cache/ \
+              -v "$GITHUB_WORKSPACE:/src:ro" \
+              "$TRIVY_IMAGE" config \
+              --exit-code 0 \
+              --format json "/src/$target" \
+              > "reports/trivy-config-$name.json"
+
+            jq -e '
+              .SchemaVersion == 2 and
+              (.Results | type == "array") and
+              ([.Results[]?.MisconfSummary |
+                (.Successes // 0) + (.Failures // 0)] |
+                add // 0) > 0
+            ' "reports/trivy-config-$name.json"
+          done
+
+      - name: Generate configuration summary
+        run: |
+          jq -s 'map({
+            target: .ArtifactName,
+            total: ([.Results[]?.Misconfigurations[]?] | length),
+            critical: ([.Results[]?.Misconfigurations[]? |
+              select(.Severity == "CRITICAL")] | length),
+            high: ([.Results[]?.Misconfigurations[]? |
+              select(.Severity == "HIGH")] | length),
+            medium: ([.Results[]?.Misconfigurations[]? |
+              select(.Severity == "MEDIUM")] | length),
+            low: ([.Results[]?.Misconfigurations[]? |
+              select(.Severity == "LOW")] | length),
+            passed_checks: ([.Results[]?.MisconfSummary.Successes // 0] |
+              add // 0)
+          })' reports/trivy-config-*.json \
+            > reports/trivy-config-summary.json
+
+          cat reports/trivy-config-summary.json
+
+          echo "## Trivy Configuration Results" >> "$GITHUB_STEP_SUMMARY"
+          echo '| Target | Total | Critical | High | Medium | Low |' >> "$GITHUB_STEP_SUMMARY"
+          echo '|---|---:|---:|---:|---:|---:|' >> "$GITHUB_STEP_SUMMARY"
+
+          jq -r '.[] |
+            "| \(.target) | \(.total) | \(.critical) | \(.high) | \(.medium) | \(.low) |"' \
+            reports/trivy-config-summary.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Trivy Configuration reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-config-security-report
+          path: reports/trivy-config-*.json
+          retention-days: 14
+          if-no-files-found: error
