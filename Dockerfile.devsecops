@@ -1,0 +1,76 @@
+
+# ==========================================
+# Stage 1 - Build OWASP Juice Shop
+# ==========================================
+
+FROM node:24 AS builder
+
+WORKDIR /juice-shop
+
+# Avoid downloading the Cypress browser binary
+ENV CYPRESS_INSTALL_BINARY=0
+
+COPY . /juice-shop
+
+# Install production and development dependencies
+RUN npm ci --include=dev
+
+# Explicit backend compilation
+# The image build must fail if compilation fails
+RUN npm run build:server
+
+# Remove development dependencies
+RUN npm prune --omit=dev --ignore-scripts \
+    && npm dedupe --omit=dev --ignore-scripts
+
+# Generate Software Bill of Materials
+ARG CYCLONEDX_NPM_VERSION='^2.0.0||^3.0.0||^4.0.0'
+
+RUN npm install -g @cyclonedx/cyclonedx-npm@$CYCLONEDX_NPM_VERSION \
+    && npm run sbom
+
+# Remove unnecessary build and test files
+RUN rm -rf frontend/node_modules \
+    frontend/.angular \
+    frontend/src/assets \
+    cypress \
+    test \
+    rsn \
+    build/cypress \
+    build/test \
+    build/rsn
+
+# Prepare runtime permissions
+RUN mkdir -p logs \
+    && chown -R 65532 logs \
+    && chgrp -R 0 ftp/ frontend/dist/ logs/ data/ i18n/ \
+    && chmod -R g=u ftp/ frontend/dist/ logs/ data/ i18n/
+
+RUN rm -f ftp/legal.md i18n/*.json
+
+# ==========================================
+# Stage 2 - Runtime image
+# ==========================================
+
+FROM gcr.io/distroless/nodejs24-debian13:latest
+
+ARG BUILD_DATE
+ARG VCS_REF
+
+LABEL org.opencontainers.image.title="OWASP Juice Shop - DevSecOps" \
+      org.opencontainers.image.description="Custom image for DevSecOps educational project" \
+      org.opencontainers.image.version="20.4.0-SNAPSHOT" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.source="https://github.com/zineb-amghar/juice-shop-devops" \
+      org.opencontainers.image.revision=$VCS_REF \
+      org.opencontainers.image.created=$BUILD_DATE
+
+WORKDIR /juice-shop
+
+COPY --from=builder --chown=65532:0 /juice-shop .
+
+USER 65532
+
+EXPOSE 3000
+
+CMD ["/juice-shop/build/app.js"]
