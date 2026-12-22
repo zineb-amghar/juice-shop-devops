@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite id="0" hostname="http://localhost" package="Auth" name="POST Créer compte" tests="3" failures="0" errors="0" timestamp="2026-12-19T02:48:30.688" time="0.525">
+    <properties>
+      <property name="baseUrl" value="http://localhost:3000"/>
+      <property name="basketId" value="6"/>
+      <property name="token" value="[REDACTED_JWT]"/>
+    </properties>
+    <testcase classname="Auth / POST Créer compte" name="Status code is 400" time="0.175"/>
+    <testcase classname="Auth / POST Créer compte" name="Validation error is returned" time="0.175"/>
+    <testcase classname="Auth / POST Créer compte" name="Duplicate email is rejected" time="0.175"/>
+  </testsuite>
+  <testsuite id="1" hostname="http://localhost" package="Auth" name="POST Login" tests="2" failures="0" errors="0" timestamp="2026-12-19T02:48:31.213" time="0.146">
+    <properties>
+      <property name="baseUrl" value="http://localhost:3000"/>
+      <property name="basketId" value="6"/>
+      <property name="token" value="[REDACTED_JWT]"/>
+    </properties>
+    <testcase classname="Auth / POST Login" name="Login réussi (200)" time="0.073"/>
+    <testcase classname="Auth / POST Login" name="Token présent" time="0.073"/>
+  </testsuite>
+  <testsuite id="2" hostname="http://localhost" package="" name="GET Liste des produits" tests="3" failures="0" errors="0" timestamp="2026-12-19T02:48:31.359" time="0.224">
+    <properties>
+      <property name="baseUrl" value="http://localhost:3000"/>
+      <property name="basketId" value="6"/>
+      <property name="token" value="[REDACTED_JWT]"/>
+    </properties>
+    <testcase classname=" / GET Liste des produits" name="Status 200" time="0.075"/>
+    <testcase classname=" / GET Liste des produits" name="Réponse en moins de 1000 ms" time="0.075"/>
+    <testcase classname=" / GET Liste des produits" name="La liste des produits est présente" time="0.075"/>
+  </testsuite>
+  <testsuite id="3" hostname="http://localhost" package="" name="GET Produits sans authentification" tests="5" failures="0" errors="0" timestamp="2026-12-19T02:48:31.583" time="0.436">
+    <properties>
+      <property name="baseUrl" value="http://localhost:3000"/>
+      <property name="basketId" value="6"/>
+      <property name="token" value="[REDACTED_JWT]"/>
+    </properties>
+    <testcase classname=" / GET Produits sans authentification" name="API accessible sans authentification" time="0.087"/>
+    <testcase classname=" / GET Produits sans authentification" name="Liste des produits disponible" time="0.087"/>
+    <testcase classname=" / GET Produits sans authentification" name="Réponse valide JSON" time="0.087"/>
+    <testcase classname=" / GET Produits sans authentification" name="Temps de réponse acceptable" time="0.087"/>
+    <testcase classname=" / GET Produits sans authentification" name="Structure de la réponse correcte" time="0.087"/>
+  </testsuite>
+  <testsuite id="4" hostname="http://localhost" package="" name="GET Produits avec authentification" tests="2" failures="0" errors="0" timestamp="2026-12-19T02:48:32.019" time="0.168">
+    <properties>
+      <property name="baseUrl" value="http://localhost:3000"/>
+      <property name="basketId" value="6"/>
+      <property name="token" value="[REDACTED_JWT]"/>
+    </properties>
+    <testcase classname=" / GET Produits avec authentification" name="API retourne 200 avec Bearer Token" time="0.084"/>
+    <testcase classname=" / GET Produits avec authentification" name="La liste des produits est disponible" time="0.084"/>
+  </testsuite>
+  <testsuite id="5" hostname="http://localhost" package="" name="GET Consulter le panier" tests="3" failures="0" errors="0" timestamp="2026-12-19T02:48:32.187" time="0.151">
+    <properties>
+      <property name="baseUrl" value="http://localhost:3000"/>
+      <property name="basketId" value="6"/>
+      <property name="token" value="[REDACTED_JWT]"/>
+    </properties>
+    <testcase classname=" / GET Consulter le panier" name="Accès autorisé avec authentification (200)" time="0.050"/>
+    <testcase classname=" / GET Consulter le panier" name="Réponse JSON valide" time="0.050"/>
+    <testcase classname=" / GET Consulter le panier" name="Statut success" time="0.050"/>
+  </testsuite>
+  <testsuite id="6" hostname="http://localhost" package="" name="GET Liste des questions de sécurité" tests="4" failures="0" errors="0" timestamp="2026-12-19T02:48:32.338" time="0.171">
+    <properties>
+      <property name="baseUrl" value="http://localhost:3000"/>
+      <property name="basketId" value="6"/>
+      <property name="token" value="[REDACTED_JWT]"/>
+    </properties>
+    <testcase classname=" / GET Liste des questions de sécurité" name="Status code is 200" time="0.043"/>
+    <testcase classname=" / GET Liste des questions de sécurité" name="Response status is success" time="0.043"/>
+    <testcase classname=" / GET Liste des questions de sécurité" name="Security questions data is a non-empty array" time="0.043"/>
+    <testcase classname=" / GET Liste des questions de sécurité" name="Each security question has a valid ID and question" time="0.043"/>
+  </testsuite>
+  <testsuite id="7" hostname="http://localhost" package="" name="GET Vérifier le produit 1" tests="5" failures="0" errors="0" timestamp="2026-12-19T02:48:32.509" time="0.089">
+    <properties>
+      <property name="baseUrl" value="http://localhost:3000"/>
+      <property name="basketId" value="6"/>
+      <property name="token" value="[REDACTED_JWT]"/>
+    </properties>
+    <testcase classname=" / GET Vérifier le produit 1" name="Status code is 200" time="0.018"/>
+    <testcase classname=" / GET Vérifier le produit 1" name="Response status is success" time="0.018"/>
+    <testcase classname=" / GET Vérifier le produit 1" name="Product ID is 1" time="0.018"/>
+    <testcase classname=" / GET Vérifier le produit 1" name="Product name is valid" time="0.018"/>
+    <testcase classname=" / GET Vérifier le produit 1" name="Product price is a positive number" time="0.018"/>
+  </testsuite>
+  <testsuite id="8" hostname="http://localhost" package="" name="GET Vérifier le profil utilisateur" tests="2" failures="0" errors="0" timestamp="2026-12-19T02:48:32.598" time="0.018">
+    <properties>
+      <property name="baseUrl" value="http://localhost:3000"/>
+      <property name="basketId" value="6"/>
+      <property name="token" value="[REDACTED_JWT]"/>
+    </properties>
+    <testcase classname=" / GET Vérifier le profil utilisateur" name="Status code is 200" time="0.009"/>
+    <testcase classname=" / GET Vérifier le profil utilisateur" name="Profile endpoint returns user object" time="0.009"/>
+  </testsuite>
+  <testsuite id="9" hostname="http://localhost" package="" name="GET Consulter le panier sans authentification" tests="2" failures="0" errors="0" timestamp="2026-12-19T02:48:32.616" time="0.017">
+    <properties>
+      <property name="baseUrl" value="http://localhost:3000"/>
+      <property name="basketId" value="6"/>
+      <property name="token" value="[REDACTED_JWT]"/>
+    </properties>
+    <testcase classname=" / GET Consulter le panier sans authentification" name="Accès refusé sans authentification (401)" time="0.009"/>
+    <testcase classname=" / GET Consulter le panier sans authentification" name="Message Unauthorized présent" time="0.009"/>
+  </testsuite>
+</testsuites>
