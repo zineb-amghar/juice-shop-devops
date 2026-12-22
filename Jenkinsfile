@@ -35,16 +35,72 @@ pipeline {
                 }
                 echo 'Connexion Jenkins-GitHub reussie'
                 sh 'git rev-parse HEAD'
-                sh 'test -f package.json && test -f Dockerfile.devsecops'
+                sh 'test -f package.json && test -f Dockerfile.devsecops && test -f scripts/check-gha-security-gate.ps1'
                 script {
                     env.SOURCE_REVISION = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
                     env.JUICE_IMAGE = "localhost/juice-shop:ci-${env.BUILD_NUMBER}-${env.SOURCE_REVISION.take(12)}"
+                    env.SECURITY_GATE_STATUS = 'UNCHECKED'
+                    env.PROMOTION_ALLOWED = 'false'
                 }
                 sh 'git archive --format=tar.gz -o devsecops-source.tar.gz HEAD'
                 stash name: 'build-source', includes: 'devsecops-source.tar.gz'
                 sh 'rm -f devsecops-source.tar.gz'
+                stash name: 'gha-gate-script', includes: 'scripts/check-gha-security-gate.ps1'
                 stash name: 'newman-inputs', includes: 'tests-appsec/postman/juice-shop-newman-safe.postman_collection.json,tests-appsec/postman/Juice Shop Local.postman_environment.json'
-                echo 'Fichiers Postman sauvegardes'
+                echo 'Fichiers Postman et script Security Gate sauvegardes'
+            }
+        }
+
+        stage('Verification Security Gate GitHub Actions') {
+            agent { label 'windows-podman' }
+            options {
+                timeout(time: 20, unit: 'MINUTES')
+                skipDefaultCheckout()
+            }
+            steps {
+                deleteDir()
+                unstash 'gha-gate-script'
+                script {
+                    def gateExit = powershell(
+                        returnStatus: true,
+                        script: '''
+                            $ErrorActionPreference = "Stop"
+                            & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass `
+                                -File "./scripts/check-gha-security-gate.ps1" `
+                                -CommitSha $env:SOURCE_REVISION `
+                                -TimeoutSeconds 900 `
+                                -PollIntervalSeconds 20 `
+                                -OutputFile "reports/gha-security-gate.json"
+                            exit $LASTEXITCODE
+                        '''
+                    )
+
+                    if (fileExists('reports/gha-security-gate.json')) {
+                        def gateSummary = powershell(
+                            returnStdout: true,
+                            script: '''
+                                $d = Get-Content -LiteralPath "reports/gha-security-gate.json" -Raw | ConvertFrom-Json
+                                Write-Output "$($d.gateStatus)|$($d.promotionAllowed.ToString().ToLower())"
+                            '''
+                        ).trim()
+                        def parts = gateSummary.split('\\|')
+                        env.SECURITY_GATE_STATUS = (parts.size() > 0 && parts[0]) ? parts[0] : 'UNAVAILABLE'
+                        env.PROMOTION_ALLOWED = (parts.size() > 1 && parts[1] == 'true') ? 'true' : 'false'
+                        archiveArtifacts artifacts: 'reports/gha-security-gate.json', fingerprint: true
+                    } else if (gateExit == 0) {
+                        // Never assume success without a verified report file
+                        env.SECURITY_GATE_STATUS = 'UNAVAILABLE'
+                        env.PROMOTION_ALLOWED = 'false'
+                    } else {
+                        env.SECURITY_GATE_STATUS = (gateExit == 2) ? 'UNAVAILABLE' : 'BLOCKED'
+                        env.PROMOTION_ALLOWED = 'false'
+                    }
+
+                    echo "Resultat Security Gate GHA : ${env.SECURITY_GATE_STATUS} (promotion autorisee : ${env.PROMOTION_ALLOWED})"
+                    if (env.SECURITY_GATE_STATUS != 'SUCCESS') {
+                        echo 'Les analyses locales isolees vont s executer, mais la promotion/deploiement automatique sera bloquee.'
+                    }
+                }
             }
         }
 
@@ -645,6 +701,18 @@ pipeline {
                 )
             }
         }
+
+        stage('Decision de promotion') {
+            steps {
+                script {
+                    if (env.SECURITY_GATE_STATUS == 'SUCCESS' && env.PROMOTION_ALLOWED == 'true') {
+                        echo "Promotion autorisee : Security Gate GitHub Actions = SUCCESS pour ${env.SOURCE_REVISION}"
+                    } else {
+                        error("Promotion/deploiement bloque : Security Gate GitHub Actions = ${env.SECURITY_GATE_STATUS} pour ${env.SOURCE_REVISION}")
+                    }
+                }
+            }
+        }
     }
 
     post {
@@ -654,6 +722,9 @@ pipeline {
 
                 def status = currentBuild.currentResult ?: 'UNKNOWN'
                 def branch = env.GIT_BRANCH ?: 'riham-security'
+                def shortSha = env.SOURCE_REVISION ? env.SOURCE_REVISION.take(9) : 'inconnu'
+                def gateStatus = env.SECURITY_GATE_STATUS ?: 'NON VERIFIE'
+                def promotion = (env.PROMOTION_ALLOWED == 'true') ? 'AUTORISEE' : 'BLOQUEE'
 
                 echo "Statut du build : ${status}"
 
@@ -662,7 +733,10 @@ pipeline {
                     content: """Projet : OWASP Juice Shop
 Pipeline : ${env.JOB_NAME}
 Build : #${env.BUILD_NUMBER}
+Commit : ${shortSha}
 Statut : ${status}
+Security Gate GHA : ${gateStatus}
+Promotion : ${promotion}
 Branche : ${branch}"""
                 ])
 
