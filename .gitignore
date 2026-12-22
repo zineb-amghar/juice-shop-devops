@@ -84,10 +84,10 @@ __pycache__/
 *.tfvars.json
 .terraform.tfstate.lock.info
 
-# Local archives, temporary payloads & generated reports
+# Local archives, temporary payloads & generated reports (root only)
 *.tar
 *.tar.gz
-reports/
+/reports/
 discord-payload.json
 .env
 .env.*
