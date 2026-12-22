@@ -42,3 +42,14 @@ Jenkinsfile
 .env.*
 **/.env
 **/.env.*
+# Collective DevSecOps documentation and evidence
+docs/evidence/
+docs/presentation/
+docs/*.md
+docs/*.png
+docs/*.PNG
+screens/
+npm-audit-final.json
+npm-audit-report.json
+security-gate.py
+security-gate-baseline.json

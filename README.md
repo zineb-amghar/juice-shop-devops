@@ -1,246 +1,282 @@
-# ![Juice Shop Logo](https://raw.githubusercontent.com/juice-shop/juice-shop/master/frontend/src/assets/public/images/JuiceShop_Logo_100px.png) OWASP Juice Shop
 
-[![OWASP Flagship](https://img.shields.io/badge/owasp-flagship%20project-48A646.svg)](https://owasp.org/projects/#sec-flagships)
-[![GitHub release](https://img.shields.io/github/release/juice-shop/juice-shop.svg)](https://github.com/juice-shop/juice-shop/releases/latest)
-[![Twitter Follow](https://img.shields.io/twitter/follow/owasp_juiceshop.svg?style=social&label=Follow)](https://twitter.com/owasp_juiceshop)
-[![Subreddit subscribers](https://img.shields.io/reddit/subreddit-subscribers/owasp_juiceshop?style=social)](https://reddit.com/r/owasp_juiceshop)
+# OWASP Juice Shop — DevSecOps Project
 
-[![CI/CD Pipeline](https://github.com/juice-shop/juice-shop/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/juice-shop/juice-shop/actions/workflows/ci.yml)
-[![Release Pipeline](https://github.com/juice-shop/juice-shop/actions/workflows/release.yml/badge.svg)](https://github.com/juice-shop/juice-shop/actions/workflows/release.yml)
-[![Coverage Status](https://coveralls.io/repos/github/juice-shop/juice-shop/badge.svg?branch=develop)](https://coveralls.io/github/juice-shop/juice-shop?branch=develop)
-[![Cypress tests](https://img.shields.io/endpoint?url=https://dashboard.cypress.io/badge/simple/3hrkhu/develop&style=flat&logo=cypress)](https://dashboard.cypress.io/projects/3hrkhu/runs)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/223/badge)](https://www.bestpractices.dev/projects/223)
-![GitHub stars](https://img.shields.io/github/stars/juice-shop/juice-shop.svg?label=GitHub%20%E2%98%85&style=flat)
-[![Static Badge](https://img.shields.io/badge/OWASP-Code_of_Conduct-blue)](CODE_OF_CONDUCT.md)
+## 1. Présentation du projet
 
-> [The most trustworthy online shop out there.](https://twitter.com/dschadow/status/706781693504589824)
-> ([@dschadow](https://github.com/dschadow)) —
-> [The best juice shop on the whole internet!](https://twitter.com/shehackspurple/status/907335357775085568)
-> ([@shehackspurple](https://twitter.com/shehackspurple)) —
-> [Actually the most bug-free vulnerable application in existence!](https://youtu.be/TXAztSpYpvE?t=26m35s)
-> ([@vanderaj](https://twitter.com/vanderaj)) —
-> [First you 😂😂then you 😢](https://twitter.com/kramse/status/1073168529405472768)
-> ([@kramse](https://twitter.com/kramse)) —
-> [But this doesn't have anything to do with juice.](https://twitter.com/coderPatros/status/1199268774626488320)
-> ([@coderPatros' wife](https://twitter.com/coderPatros))
+Ce projet académique consiste à mettre en place une chaîne DevSecOps
+autour d'OWASP Juice Shop, une application web volontairement vulnérable.
 
-OWASP Juice Shop is probably the most modern and sophisticated insecure web application! It can be used in security
-trainings, awareness demos, CTFs and as a guinea pig for security tools! Juice Shop encompasses vulnerabilities from the
-entire
-[OWASP Top Ten](https://owasp.org/www-project-top-ten) along with many other security flaws found in real-world
-applications!
+L'objectif est d'intégrer la sécurité dans le cycle de développement,
+depuis l'analyse du code source jusqu'au déploiement et à la supervision
+de l'application.
 
-![Juice Shop Screenshot Slideshow](screenshots/slideshow.gif)
+## 2. Objectifs
 
-For a detailed introduction, full list of features and architecture overview please visit the official project page:
-<https://owasp-juice.shop>
+- Automatiser les analyses de sécurité.
+- Détecter les secrets et les vulnérabilités du code.
+- Analyser les dépendances et les images de conteneurs.
+- Automatiser les tests fonctionnels et dynamiques.
+- Mettre en place un Security Gate.
+- Déployer l'application dans Kubernetes avec Terraform.
+- Superviser l'application avec Prometheus et Grafana.
+- Centraliser les rapports et les notifications.
 
-## Table of contents
+## 3. Équipe et contributions
 
-- [Setup](#setup)
-    - [From Sources](#from-sources)
-    - [Packaged Distributions](#packaged-distributions)
-    - [Docker Container](#docker-container)
-    - [Vagrant](#vagrant)
-- [Demo](#demo)
-- [Documentation](#documentation)
-    - [Node.js version compatibility](#nodejs-version-compatibility)
-    - [Troubleshooting](#troubleshooting)
-    - [Official companion guide](#official-companion-guide)
-- [Contributing](#contributing)
-- [References](#references)
-- [Merchandise](#merchandise)
-- [Donations](#donations)
-- [Contributors](#contributors)
-- [Licensing](#licensing)
+| Membre | Responsabilités |
+|---|---|
+| Riham Radif | CI/CD, Jenkins, GitHub Actions, Discord, intégration et remédiation |
+| Hiba | SAST, SCA, qualité du code et Security Gate Python |
+| Fatima Ezzahra | Postman, Newman, OWASP ZAP et Nuclei |
+| Loubna | Trivy, Prometheus et Grafana |
+| Zineb Amghar | Podman, Kind, Kubernetes et Terraform |
 
-## Setup
+## 4. Architecture DevSecOps
 
-> You can find some less common installation variations as well as instructions to run Juice Shop on a variety of cloud computing providers in
-> [the _Running OWASP Juice Shop_ documentation](https://pwning.owasp-juice.shop/companion-guide/latest/part1/running.html).
+```mermaid
+flowchart TD
+    A[Git et GitHub] --> B[GitHub Actions]
+    A --> C[Jenkins]
 
-> Some challenges require an AI/LLM provider to work properly. Check the
-> [_Setting up external dependencies_ documentation](https://pwning.owasp-juice.shop/companion-guide/snapshot/part1/running.html#_setting_up_external_dependencies)
-> for instructions on configuring local or cloud-based AI providers.
+    B --> D[Gitleaks]
+    B --> E[Semgrep et Njsscan]
+    B --> F[npm audit]
+    B --> G[Hadolint]
+    B --> H[Trivy FS et Config]
 
-### From Sources
+    D --> I[Security Gate Python]
+    E --> I
+    F --> I
 
-![GitHub repo size](https://img.shields.io/github/repo-size/juice-shop/juice-shop.svg)
+    C --> J[Build Podman]
+    J --> K[Trivy Image]
+    K --> L[Newman]
+    L --> M[OWASP ZAP]
+    M --> N[Nuclei]
 
-1. Install [node.js](#nodejs-version-compatibility)
-2. Run `git clone https://github.com/juice-shop/juice-shop.git --depth 1` (or
-   clone [your own fork](https://github.com/juice-shop/juice-shop/fork)
-   of the repository)
-3. Go into the cloned folder with `cd juice-shop`
-4. Run `npm install` (only has to be done before first start or when you change the source code)
-5. Run `npm start`
-6. Browse to <http://localhost:3000>
+    I --> O{Decision de promotion}
+    N --> O
+    O -->|Failure| P[Blocage et Discord]
+    O -->|Success| Q[Promotion autorisee]
+    Q --> R[Rapports et Discord]
+    Q -.->|Deploiement manuel| S[Terraform et Kind]
+    S --> T[Kubernetes]
+    T --> U[Prometheus]
+    U --> V[Grafana]
+```
 
-### Packaged Distributions
+## 5. Technologies utilisées
 
-[![GitHub release](https://img.shields.io/github/downloads/juice-shop/juice-shop/total.svg)](https://github.com/juice-shop/juice-shop/releases/latest)
-[![SourceForge](https://img.shields.io/sourceforge/dm/juice-shop?label=sourceforge%20downloads)](https://sourceforge.net/projects/juice-shop/)
-[![SourceForge](https://img.shields.io/sourceforge/dt/juice-shop?label=sourceforge%20downloads)](https://sourceforge.net/projects/juice-shop/)
+| Technologie | Fonction |
+|---|---|
+| Git / GitHub | Gestion des versions et collaboration |
+| GitHub Actions | Intégration continue |
+| Jenkins | Orchestration du pipeline |
+| Gitleaks | Détection des secrets |
+| Semgrep | Analyse statique SAST |
+| Njsscan | Analyse de sécurité JavaScript |
+| Hadolint | Analyse des Dockerfiles |
+| npm audit | Analyse des dépendances SCA |
+| Trivy | Analyse des fichiers, configurations et images |
+| Postman / Newman | Tests automatisés des API |
+| OWASP ZAP | Analyse dynamique DAST |
+| Nuclei | Détection par templates |
+| Podman | Construction et exécution des conteneurs |
+| Kind / Kubernetes | Orchestration locale |
+| Terraform | Infrastructure as Code |
+| Prometheus | Collecte des métriques |
+| Grafana | Visualisation des métriques |
+| Discord | Notifications |
+| Python | Security Gate personnalisé |
 
-1. Install a 64bit [node.js](#nodejs-version-compatibility) on your Windows, MacOS or Linux machine
-2. Download `juice-shop-<version>_<node-version>_<os>_x64.zip` (or
-   `.tgz`) attached to
-   [latest release](https://github.com/juice-shop/juice-shop/releases/latest)
-3. Unpack and `cd` into the unpacked folder
-4. Run `npm start`
-5. Browse to <http://localhost:3000>
+## 6. Organisation du dépôt
 
-> Each packaged distribution includes some binaries for `sqlite3` and
-> `libxmljs2` bound to the OS and node.js version which `npm install` was
-> executed on.
+```text
+juice-shop-devops/
+├── .github/workflows/
+│   └── devsecops-ci.yml
+├── Jenkinsfile
+├── Dockerfile.devsecops
+├── security-gate.py
+├── security-gate-baseline.json
+├── tests-appsec/
+├── monitoring/
+├── k8s/
+├── terraform-kind/
+├── scripts/
+├── screenshots/
+├── screens/
+├── docs/
+│   ├── captures/
+│   ├── evidence/
+│   └── presentation/
+├── package.json
+├── package-lock.json
+└── README.md
+```
 
-### Docker Container
+## 7. Security Gate
 
-[![Docker Pulls](https://img.shields.io/docker/pulls/bkimminich/juice-shop.svg)](https://hub.docker.com/r/bkimminich/juice-shop)
-![Docker Stars](https://img.shields.io/docker/stars/bkimminich/juice-shop.svg)
-[![](https://images.microbadger.com/badges/image/bkimminich/juice-shop.svg)](https://microbadger.com/images/bkimminich/juice-shop
-"Get your own image badge on microbadger.com")
-[![](https://images.microbadger.com/badges/version/bkimminich/juice-shop.svg)](https://microbadger.com/images/bkimminich/juice-shop
-"Get your own version badge on microbadger.com")
+Le Security Gate compare les résultats des analyses avec une baseline
+de référence.
 
-1. Install [Docker](https://www.docker.com)
-2. Run `docker pull bkimminich/juice-shop`
-3. Run `docker run --rm -p 127.0.0.1:3000:3000 bkimminich/juice-shop`
-4. Browse to <http://localhost:3000> (on macOS and Windows browse to
-   <http://192.168.99.100:3000> if you are using docker-machine instead of the native docker installation)
+Il bloque la promotion en cas de nouveaux secrets détectés, de nouvelles
+alertes Semgrep ou de nouvelles vulnérabilités npm HIGH ou CRITICAL,
+selon les règles implémentées.
 
-### Vagrant
+Jenkins vérifie également le résultat du Security Gate GitHub Actions
+pour le même commit avant d'autoriser la promotion.
 
-1. Install [Vagrant](https://www.vagrantup.com/downloads.html) and
-   [Virtualbox](https://www.virtualbox.org/wiki/Downloads)
-2. Run `git clone https://github.com/juice-shop/juice-shop.git` (or
-   clone [your own fork](https://github.com/juice-shop/juice-shop/fork)
-   of the repository)
-3. Run `cd vagrant && vagrant up`
-4. Browse to [192.168.56.110](http://192.168.56.110)
+Les autres scanners fournissent des rapports complémentaires.
 
-## Demo
+La baseline initiale contient des vulnérabilités historiques qui restent
+à examiner. Un pipeline réussi ne signifie donc pas une absence totale
+de vulnérabilités.
 
-Feel free to have a look at the latest version of OWASP Juice Shop:
-<http://demo.owasp-juice.shop>
+## 8. Résultats de validation
 
-> This is a deployment-test and sneak-peek instance only! You are __not
-> supposed__ to use this instance for your own hacking endeavours! No
-> guaranteed uptime! Guaranteed stern looks if you break it!
+Résultats obtenus sur la branche riham-security avant la validation
+de la branche collective integration-final.
 
-## Documentation
+| Indicateur | Résultat |
+|---|---|
+| GitHub Actions | 9/9 jobs réussis |
+| Jenkins Build #28 | SUCCESS |
+| Security Gate | 12/12 tests unitaires réussis |
+| Newman | 32/32 assertions réussies |
+| OWASP ZAP | 59 PASS, 3 WARN, 0 FAIL |
+| Nuclei | 12 résultats informatifs |
+| Notifications Discord | Validées |
+| Kubernetes V2 | Déploiement validé |
+| Prometheus | Cible UP |
+| Grafana | 3 panneaux validés |
 
-### Node.js version compatibility
+## 9. Remédiation des vulnérabilités
 
-![GitHub package.json dynamic](https://img.shields.io/github/package-json/cpu/juice-shop/juice-shop)
-![GitHub package.json dynamic](https://img.shields.io/github/package-json/os/juice-shop/juice-shop)
+La version V4 intègre les corrections suivantes :
 
-OWASP Juice Shop officially supports the following versions of
-[node.js](http://nodejs.org) in line with the official
-[node.js LTS schedule](https://github.com/nodejs/LTS) as close as possible. Docker images and packaged distributions are
-offered accordingly.
+- Mise à jour de tar vers 8.1.12.
+- Mise à jour de domutils vers 4.1.2.
+- Mise à jour de CycloneDX npm vers 7.0.1.
+- Conservation des fonctionnalités pédagogiques de Juice Shop.
+- Génération d'un SBOM CycloneDX.
+- Exécution du conteneur avec un utilisateur non-root.
 
-| node.js | Supported              | Tested             | [Packaged Distributions](#packaged-distributions) | [Docker images](#docker-container) from `master` | [Docker images](#docker-container) from `develop` |
-|:--------|:-----------------------|:-------------------|:--------------------------------------------------|:-------------------------------------------------|:--------------------------------------------------|
-| 26.x    | :heavy_check_mark:     | :heavy_check_mark: |                                                   |                                                  |                                                   |
-| 25.x    | ( :heavy_check_mark: ) | :x:                |                                                   |                                                  |                                                   |
-| 24.x    | :heavy_check_mark:     | :heavy_check_mark: | Windows (`x64`), MacOS (`x64`), Linux (`x64`)     | `latest` (`linux/amd64`, `linux/arm64`)          | `snapshot` (`linux/amd64`, `linux/arm64`)         |
-| 23.x    | :x:                    | :x:                |                                                   |                                                  |                                                   |
-| 22.x    | :heavy_check_mark:     | :heavy_check_mark: |                                                   |                                                  |                                                   |
-| <22.x   | :x:                    | :x:                |                                                   |                                                  |                                                   |
+### Comparaison Trivy Image
 
-Juice Shop is automatically tested _only on the latest `.x` minor version_ of each node.js version mentioned above!
-There is no guarantee that older minor node.js releases will always work with Juice Shop!
-Please make sure you stay up to date with your chosen version.
+| Indicateur | V2 | V4 |
+|---|---:|---:|
+| HIGH | 35 | 15 |
+| CRITICAL | 7 | 6 |
+| Total | 42 | 21 |
 
-### Troubleshooting
+La réduction observée est de 50 % sur les occurrences HIGH et CRITICAL.
 
-[![Gitter](http://img.shields.io/badge/gitter-join%20chat-1dce73.svg)](https://gitter.im/bkimminich/juice-shop)
+La base de vulnérabilités Trivy a pu évoluer entre les deux analyses.
 
-If you need help with the application setup please check 
-[our existing _Troubleshooting_](https://pwning.owasp-juice.shop/companion-guide/latest/part4/troubleshooting.html)
-guide. If this does not solve your issue please post your specific problem or question in the
-[Gitter Chat](https://gitter.im/bkimminich/juice-shop) where community members can best try to help you.
+Les tests Newman ont confirmé 32 assertions réussies après remédiation.
+La compatibilité exhaustive de tous les challenges n'a pas été testée.
 
-:stop_sign: **Please avoid opening GitHub issues for support requests or questions!**
+## 10. Environnement local
 
-### Official companion guide
+Deux machines Podman permettent de séparer les activités CI/CD
+et l'environnement Kubernetes.
 
-[![Write Goodreads Review](https://img.shields.io/badge/goodreads-write%20review-49557240.svg)](https://www.goodreads.com/review/edit/49557240)
+- podman-machine-default : Jenkins et conteneurs de test.
+- podman-k8s : cluster Kubernetes Kind.
 
-OWASP Juice Shop comes with an official companion guide eBook. It will give you a complete overview of all
-vulnerabilities found in the application including hints how to spot and exploit them. In the appendix you will even
-find complete step-by-step solutions to every challenge. Extensive documentation of
-[custom re-branding](https://pwning.owasp-juice.shop/companion-guide/latest/part4/customization.html),
-[CTF-support](https://pwning.owasp-juice.shop/companion-guide/latest/part4/ctf.html),
-[trainer's guide](https://pwning.owasp-juice.shop/companion-guide/latest/part4/trainers.html)
-and much more is also included.
+### Prérequis
 
-[Pwning OWASP Juice Shop](https://leanpub.com/juice-shop) is published under
-[CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)
-and is available **for free** in PDF, Kindle and ePub format on LeanPub. You can also
-[browse the full content online](https://pwning.owasp-juice.shop)!
+- Git
+- Podman
+- PowerShell
+- Node.js
+- Python
+- Jenkins
+- Kind
+- kubectl
+- Terraform
 
-[<img alt="Pwning OWASP Juice Shop cover" src="https://raw.githubusercontent.com/juice-shop/pwning-juice-shop/master/docs/modules/ROOT/assets/images/cover.jpg" width="200"/>](https://leanpub.com/juice-shop)
-[<img alt="Pwning OWASP Juice Shop back cover" src="https://raw.githubusercontent.com/juice-shop/pwning-juice-shop/master/docs/modules/ROOT/assets/images/introduction/back.jpg" width="200"/>](https://leanpub.com/juice-shop)
+### Vérification du cluster existant
 
-## Contributing
+```powershell
+podman machine list
+kubectl --context kind-juice get nodes
+kubectl --context kind-juice get pods -n juice-shop
+kubectl --context kind-juice get pods -n monitoring
+```
 
-[![GitHub contributors](https://img.shields.io/github/contributors/juice-shop/juice-shop.svg)](https://github.com/juice-shop/juice-shop/graphs/contributors)
-[![JavaScript Style Guide](https://img.shields.io/badge/code%20style-standard-brightgreen.svg)](http://standardjs.com/)
-[![Crowdin](https://d322cqt584bo4o.cloudfront.net/owasp-juice-shop/localized.svg)](https://crowdin.com/project/owasp-juice-shop)
-![GitHub issues by-label](https://img.shields.io/github/issues/juice-shop/juice-shop/help%20wanted.svg)
-![GitHub issues by-label](https://img.shields.io/github/issues/juice-shop/juice-shop/good%20first%20issue.svg)
+Le déploiement Kubernetes V2 est validé.
+La migration Kubernetes vers V4 reste à valider sur la branche collective.
 
-We are always happy to get new contributors on board! Please check
-[CONTRIBUTING.md](CONTRIBUTING.md) to learn how to
-[contribute to our codebase](CONTRIBUTING.md#code-contributions) or the
-[translation into different languages](CONTRIBUTING.md#i18n-contributions)!
+Les ressources Juice Shop sont gérées par Terraform.
+Il ne faut pas appliquer simultanément les manifests Kubernetes
+équivalents sur les mêmes ressources.
 
-## References
+## 11. Interfaces de démonstration
 
-Did you write a blog post, magazine article or do a podcast about or mentioning OWASP Juice Shop? Or maybe you held or
-joined a conference talk or meetup session, a hacking workshop or public training where this project was mentioned?
+| Service | Adresse locale |
+|---|---|
+| Jenkins | http://127.0.0.1:8080 |
+| Juice Shop V4 - Podman | http://127.0.0.1:3204 |
+| Juice Shop - Kubernetes | http://127.0.0.1:3202 |
+| Prometheus - Podman | http://127.0.0.1:9090 |
+| Grafana - Podman | http://127.0.0.1:3001 |
+| Prometheus - Kubernetes | http://127.0.0.1:9091 |
+| Grafana - Kubernetes | http://127.0.0.1:3003 |
 
-Add it to our ever-growing list of [REFERENCES.md](REFERENCES.md) by forking and opening a Pull Request!
+Ces adresses sont accessibles uniquement depuis la machine locale
+lorsque les services et les port-forwards correspondants sont actifs.
 
-## Merchandise
+## 12. Documentation technique
 
-* On [Spreadshirt.com](http://shop.spreadshirt.com/juiceshop) and
-  [Spreadshirt.de](http://shop.spreadshirt.de/juiceshop) you can get some swag (Shirts, Hoodies, Mugs) with the official
-  OWASP Juice Shop logo
-* On
-  [StickerYou.com](https://www.stickeryou.com/products/owasp-juice-shop/794)
-  you can get variants of the OWASP Juice Shop logo as single stickers to decorate your laptop with. They can also print
-  magnets, iron-ons, sticker sheets and temporary tattoos.
+- [Qualité du code](docs/code-quality.md)
+- [Gitleaks](docs/gitleaks.md)
+- [Semgrep](docs/semgrep.md)
+- [npm audit](docs/npm-audit.md)
+- [Tests AppSec](tests-appsec/README.md)
+- [Trivy et monitoring](docs/monitoring-trivy.md)
+- [Prometheus](docs/prometheus.md)
+- [Grafana](docs/grafana.md)
+- [Podman](docs/README-podman.md)
+- [Kubernetes et Terraform](docs/README-kubernetes-terraform.md)
+- [Preuves historiques Trivy](docs/evidence/loubna/trivy/)
+- [Documentation de soutenance](docs/presentation/)
 
-## Donations
+Les rapports historiques correspondent à différentes étapes du projet.
+Ils ne représentent pas nécessairement l'état de la version V4.
 
-[![](https://img.shields.io/badge/support-owasp%20juice%20shop-blue)](https://owasp.org/donate/?reponame=www-project-juice-shop&title=OWASP+Juice+Shop)
+## 13. Sécurité et limitations
 
-The OWASP Foundation gratefully accepts donations via Stripe. Projects such as Juice Shop can then request reimbursement
-for expenses from the Foundation. If you'd like to express your support of the Juice Shop project, please make sure to
-tick the "Publicly list me as a supporter of OWASP Juice Shop" checkbox on the donation form. You can find our more
-about donations and how they are used here:
+- Juice Shop reste volontairement vulnérable.
+- Aucun déploiement public ou en production.
+- Les identifiants et webhooks ne doivent jamais être versionnés.
+- Les archives d'images et états Terraform restent hors Git.
+- La promotion est contrôlée par Jenkins et le Security Gate.
+- Le déploiement Kubernetes est manuel et distinct du pipeline CI.
+- La validation collective reste nécessaire avant la fusion vers master.
 
-<https://pwning.owasp-juice.shop/companion-guide/latest/part3/donations.html>
+## 14. Conclusion
 
-## Contributors
+Ce projet démontre l'intégration de la sécurité dans une chaîne DevOps
+collaborative, depuis le développement jusqu'à la supervision.
 
-The OWASP Juice Shop Project Leaders are:
+Il permet de détecter les vulnérabilités, de contrôler les régressions,
+d'automatiser les tests et d'améliorer progressivement la sécurité
+de l'application.
 
-- [Björn Kimminich](https://github.com/bkimminich) aka `bkimminich` [![Keybase PGP](https://img.shields.io/keybase/pgp/bkimminich)](https://keybase.io/bkimminich)
-- [Jannik Hollenbach](https://github.com/J12934) aka `J12934`
+## 15. Références et licence
 
-For a list of all contributors to the OWASP Juice Shop please visit our
-[HALL_OF_FAME.md](HALL_OF_FAME.md).
+- [OWASP Juice Shop](https://owasp.org/www-project-juice-shop/)
+- [Projet source officiel](https://github.com/juice-shop/juice-shop)
+- [Podman](https://podman.io/)
+- [Kubernetes](https://kubernetes.io/)
+- [Terraform](https://developer.hashicorp.com/terraform)
+- [Jenkins](https://www.jenkins.io/)
+- [Trivy](https://trivy.dev/)
 
-## Licensing
+Ce projet académique est basé sur OWASP Juice Shop.
 
-[![license](https://img.shields.io/github/license/juice-shop/juice-shop.svg)](LICENSE)
+Copyright © Bjoern Kimminich et les contributeurs OWASP Juice Shop.
 
-This program is free software: you can redistribute it and/or modify it under the terms of the [MIT license](LICENSE).
-OWASP Juice Shop and any contributions are Copyright © by Bjoern Kimminich & the OWASP Juice Shop contributors
-2014-2026.
-
-![Juice Shop Logo](https://raw.githubusercontent.com/juice-shop/juice-shop/master/frontend/src/assets/public/images/JuiceShop_Logo_400px.png)
+Licence originale : [MIT](LICENSE).
