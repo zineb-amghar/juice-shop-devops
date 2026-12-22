@@ -1,7 +1,7 @@
 # Statut de finalisation DevSecOps — OWASP Juice Shop
 
 *Dernière mise à jour : 2026-12-22*
-*Branche de travail : `riham-security` (aucun `git push` effectué depuis le dernier accord ; `.github/workflows/devsecops-ci.yml` et les fichiers Security Gate sont gelés)*
+*Branche de travail : `riham-security` (aucun `git push` ni merge effectué ; `.github/workflows/devsecops-ci.yml` et les fichiers Security Gate ne sont pas modifiés par l'agent)*
 
 ## Périmètre définitif retenu
 Git, GitHub, GitHub Actions, Jenkins, Gitleaks, Semgrep, Njsscan, Hadolint, npm audit, Trivy (Filesystem, Config, Image), Postman, Newman, OWASP ZAP, Nuclei, Podman, Kubernetes, Kind, Terraform, Prometheus, Grafana, Discord et le Security Gate Python.
@@ -10,74 +10,60 @@ Git, GitHub, GitHub Actions, Jenkins, Gitleaks, Semgrep, Njsscan, Hadolint, npm 
 
 ---
 
-## 1. Tâches terminées
-- **Diagnostic initial** : Git, branches distantes, espace disque (**13.77 Go libres** sur `C:` après installation de Kind, Terraform et pull des images Prometheus/Grafana), Podman (conteneurs, images, volumes `jenkins_home`, `trivy-cache`, `nuclei-templates`).
-- **Outils officiels installés et vérifiés (SHA-256)** :
-  - `kind v0.33.0` (`C:\Users\MON PC\tools\kind.exe`, SHA-256 `4B22ADAA...C9FC` vérifié).
-  - `Terraform v1.17.3` (`C:\Users\MON PC\tools\terraform.exe`, SHA-256 `21755094...1B9` vérifié).
-  - `kubectl v1.36.1` déjà présent et opérationnel.
-  - `C:\Users\MON PC\tools` ajouté au `PATH` utilisateur persistant.
-- **Jenkins Build #25 — `SUCCESS` complet** (auto-déclenché par Poll SCM sur `975883e02d024b36fd627d196f66e69f877dcfe8`) :
-  - Le retry ajouté dans `Dockerfile.devsecops` a **sauvé le build** après un `ECONNRESET` transitoire dans `npm ci --include=dev`.
-  - Image construite : `localhost/juice-shop:ci-25-975883e02d02` (`1bcb8a5124d3`, non-root `USER 65532`).
-  - Trivy Image : **42 occurrences (35 HIGH, 7 CRITICAL), 39 CVE uniques** (contre 61/51/10 sur Build #21).
+## 1. Fonctionnalités réellement testées et opérationnelles
+- **Diagnostic & stockage** : espace disque **`13,77 Go` libres** sur `C:` ; tous les volumes (`jenkins_home`, `trivy-cache`, `nuclei-templates`) et conteneurs existants préservés (`upbeat_taussig` maintenu arrêté).
+- **Outils officiels installés et vérifiés (SHA-256)** : `kind v0.33.0`, `Terraform v1.17.3`, `kubectl v1.36.1` (`C:\Users\MON PC\tools` dans `PATH`).
+- **Jenkins Build #25 — `SUCCESS` complet** (`lastStableBuild = 25`, `lastSuccessfulBuild = 25`) :
+  - Image construite : `localhost/juice-shop:ci-25-975883e02d02` (`1bcb8a5124d3`, non-root `USER 65532`), sauvée malgré un `ECONNRESET` transitoire grâce au retry dans `Dockerfile.devsecops`.
+  - Trivy Image : **42 occurrences (35 HIGH, 7 CRITICAL), 39 CVE uniques**.
   - Newman API Tests : **32 assertions, 0 échec**.
-  - OWASP ZAP Baseline : **3 alertes** (CSP Not Set `Medium`, Cross-Domain Misconfiguration `Medium`, Modern Web Application `Informational`, 5 occurrences chacune).
+  - OWASP ZAP Baseline : **3 alertes** (`CSP Header Not Set` Medium, `Cross-Domain Misconfiguration` Medium, `Modern Web Application` Informational).
   - Nuclei DAST (`tech,headers`) : **12 détections `info`**.
-  - Artefacts archivés dans Jenkins (`image-metadata.json`, `trivy-report.json`, `newman-report.xml`, `zap-report.html/json`, `nuclei-report.jsonl/scan.log/summary.json`).
-  - **Notification Discord envoyée**.
-  - Permalinks Jenkins confirmés : `lastStableBuild = 25`, `lastSuccessfulBuild = 25`.
-- **Archive & image personnalisée V2** : `localhost/juice-shop:devsecops-v2` (`02bc251a2c2d`, user `65532`) opérationnelle sur `127.0.0.1:3201` ; `C:\Users\MON PC\devsecops-reports\trivy\juice-shop-v2.tar` (`345.65 Mo`) vérifié par SHA-256.
-- **Validation Terraform** : `terraform init -backend=false` et `terraform validate` dans `terraform-kind/` : **Success! The configuration is valid.** (provider `hashicorp/kubernetes v2.38.0`).
-- **Validation Prometheus (config K8s + locale)** :
-  - `promtool check config monitoring/prometheus-k8s.yml` : **SUCCESS**.
-  - `promtool check config monitoring/prometheus-local.yml` : **SUCCESS**.
-- **Déploiement live Prometheus & Grafana (Podman local, réseau isolé `monitoring-net`)** :
-  - Images officielles récupérées : `docker.io/prom/prometheus:v3.2.1` (296 MB), `docker.io/grafana/grafana-oss:11.5.2` (572 MB).
-  - Conteneurs actifs :
-    - `juice-shop-mon` (`localhost/juice-shop:devsecops-v2`, interne uniquement, **aucun port hôte exposé**).
-    - `prometheus-local` (`127.0.0.1:9090`, rétention `2h`).
-    - `grafana-local` (`127.0.0.1:3001`, Viewer anonyme local pour démonstration).
-  - **Cible Prometheus vérifiée** : `http://juice-shop-mon:3000/metrics` → **`health=up`**, `lastError=''`.
-  - **Dashboard Grafana vérifié de bout en bout** (`http://127.0.0.1:3001/d/dg82asynwq0aoe/juice-shop-local-podman-monitoring-devsecops-v2`) :
-    - Datasource `Prometheus` (`uid=prometheus`, `url=http://prometheus-local:9090`).
-    - Panel 1 — `up{job="juice-shop-local"}` = **`1`** (`UP`).
-    - Panel 2 — `process_resident_memory_bytes{job="juice-shop-local"}` = **`170 545 152`** octets (~162.6 MiB).
-    - Panel 3 — `sum by (status_code) (rate(http_requests_count{job="juice-shop-local"}[5m]))` = **`0.021` req/s** (`status_code="2XX"` après trafic de test local).
-- **Récupération et nettoyage des contributions** :
-  - Loubna (`999b2717c`) : `README-monitoring-scanners.md` (UTF-8 sans BOM), `monitoring/prometheus-k8s.yml`, `monitoring/grafana-dashboard-k8s.json` (Grype/Dockle retirés de `riham-security`).
-  - Zineb (`6d6785324`) : `scripts/deploy.ps1`, `scripts/cleanup.ps1` (adaptés pour `devsecops-v2`, archive TAR vérifiée SHA-256, port `3202:80`).
-  - Fatima (`4663e6fe8`, `cff74ebb0`, `origin/fatimaEzahra`) : `2026-12-22-Nuclei-Report.md`, `2026-12-22-ZAP-Report-localhost.xml` (146 espaces fin de ligne nettoyés, XML valide, `git diff --check` = 0), `newman-report-safe.xml`.
-  - Contrôle de secrets sur les 3 rapports importés : **0 détection**.
-- **Security Gate** : 11/11 tests unitaires OK (`0.090s`), baseline `INITIAL_UNREVIEWED` non modifiée.
-- **Documentation de présentation** : `docs/presentation/01` à `05` actualisés avec les résultats réels du Build #25 et du monitoring live.
+  - Artefacts archivés + **notification Discord envoyée**.
+- **Image personnalisée V2 & archive** : `localhost/juice-shop:devsecops-v2` (`02bc251a2c2d`, user `65532`) active sur `127.0.0.1:3201` ; `juice-shop-v2.tar` (`345,65 Mo`) vérifié par SHA-256.
+- **Monitoring Prometheus & Grafana (Podman local, réseau isolé `monitoring-net`)** :
+  - Images officielles : `docker.io/prom/prometheus:v3.2.1` et `docker.io/grafana/grafana-oss:11.5.2`.
+  - `promtool check config` : **SUCCESS** sur `monitoring/prometheus-k8s.yml` et `monitoring/prometheus-local.yml`.
+  - `juice-shop-mon` (interne uniquement), `prometheus-local` (`127.0.0.1:9090`, target **`UP`**), `grafana-local` (`127.0.0.1:3001`, dashboard `dg82asynwq0aoe`).
+  - **3 panels vérifiés via proxy Grafana → Prometheus** : `up = 1`, `process_resident_memory_bytes = 170 545 152` (~162,6 MiB), `rate(http_requests_count[5m]) = 0.02099 req/s` (`2XX`).
+- **Validation Terraform** : `terraform init -backend=false` et `terraform validate` dans `terraform-kind/` : **Success!** (`hashicorp/kubernetes v2.38.0`).
+- **Intégration des contributions des 5 membres** (provenance vérifiée, branches externes intactes) :
+  - Riham (`riham-security`) : Jenkins, GitHub Actions (9 jobs), Discord, `Dockerfile.devsecops`, intégration globale.
+  - Hiba (`origin/hiba-khmiri`, `f32cde8e7`) : Gitleaks, Semgrep, npm audit, Security Gate (11/11 tests OK ; correction Semgrep en cours par l'utilisatrice).
+  - Fatima (`origin/fatimaEzahra`, `4663e6fe8`, `cff74ebb0`, `25acdfed7`) : Postman, Newman (`newman-report-safe.xml`, 31/31), ZAP (`2026-12-22-ZAP-Report-localhost.xml`, 146 espaces nettoyés, XML valide, 0 secret), Nuclei (`2026-12-22-Nuclei-Report.md`).
+  - Loubna (`origin/loubna_douma`, `999b2717c`) : Trivy, `README-monitoring-scanners.md` (UTF-8 sans BOM), `monitoring/prometheus-k8s.yml`, `monitoring/grafana-dashboard-k8s.json` (Grype/Dockle exclus).
+  - Zineb (`origin/zineb-amghar`, `6d6785324`) : `k8s/`, `terraform-kind/`, `scripts/deploy.ps1`, `scripts/cleanup.ps1` (adaptés à `devsecops-v2`, TAR SHA-256, port `3202:80`).
+- **Sécurité `.gitignore`** : règles ajoutées pour `__pycache__/`, `*.py[cod]`, `**/.terraform/`, `*.tfstate*`, `*.tfvars*`, `*.tar`, `*.tar.gz`, `reports/`, `discord-payload.json`, `.env*`.
+- **Étude d'intégration Jenkins × Security Gate GHA** : documentée dans `docs/presentation/06-integration-gha-jenkins.md` (sans modifier CI ni Security Gate).
+- **Pack de soutenance 10 min** : complet dans `docs/presentation/01` à `06`.
 
-## 2. Tâches en attente / coordonnées
-- **Correction Semgrep dans GitHub Actions** : en cours personnellement par l'utilisatrice (`.github/workflows/devsecops-ci.yml` et fichiers Security Gate **non modifiés**).
-- **Push Git coordonné** : **aucun push exécuté** sur les derniers commits locaux ; en attente du signal de l'utilisatrice.
+## 2. Fonctionnalités bloquées (non testées en live)
+- **Cluster Kind (`kind create cluster --name juice`)** :
+  - Erreur : `running kind with rootless provider requires setting systemd property "Delegate=yes"`.
+  - **Cause racine vérifiée dans la VM WSL2 `podman-machine-default`** :
+    - `Rootful=false`, `CgroupVersion=v2`.
+    - `/usr/share/containers/containers.conf.d/999-podman-machine-wsl-cgroupfs.conf` impose `[engine] cgroup_manager="cgroupfs"`.
+    - Bien que `/etc/systemd/system/user@.service.d/delegate.conf` contienne `Delegate=memory pids cpu io`, **aucun contrôleur cgroup n'est délégué** dans `/sys/fs/cgroup/non-systemd/...` (`cgroup.controllers` vide pour `non-systemd`, `user@1000.service` et `app.slice`).
+    - Même `podman --cgroup-manager=systemd info` retourne **`Manager=systemd Controllers=[]`**.
+  - **Décision** : conformément à la consigne, la machine Podman n'a **pas** été réinitialisée ni basculée en rootful afin de préserver Jenkins, les conteneurs et tous les volumes.
+  - **Options post-soutenance** (avec autorisation explicite) :
+    - *Option A* : basculer la machine en rootful (`podman machine stop; podman machine set --rootful; podman machine start`) — *attention : les conteneurs/volumes rootless ne sont pas visibles en rootful*.
+    - *Option B (plus sûre)* : créer une seconde machine Podman dédiée ou une distro WSL2 distincte avec `boot.systemd=true` pour Kind/Terraform/monitoring K8s.
+- **Déploiement `terraform apply`, port-forward `127.0.0.1:3202:80` et monitoring in-cluster K8s** : bloqués par l'absence du cluster Kind (port `3202` libre ; `monitoring/k8s-monitoring.yaml` prêt et validé syntaxiquement).
+- **Correction Semgrep CI** : en attente de la finalisation par l'utilisatrice (`M security-gate.py` et `e817f76d3` laissés intacts).
 
-## 3. Tâche bloquée (limitation environnement)
-- **Création du cluster Kind (`kind create cluster --name juice`)** :
-  - Erreur exacte : `ERROR: failed to create cluster: running kind with rootless provider requires setting systemd property "Delegate=yes"`.
-  - Cause vérifiée dans la VM WSL2 `podman-machine-default` : la machine tourne en mode **rootless** (`Rootful=false`) et `/usr/share/containers/containers.conf.d/999-podman-machine-wsl-cgroupfs.conf` impose `cgroup_manager="cgroupfs"` (au lieu de `systemd`, bien que `delegate.conf` existe sous `/etc/systemd/system/user@.service.d/`).
-  - Décision conservatrice : **ne pas basculer la machine Podman en rootful ni réinitialiser WSL2**, afin de ne pas risquer de perturber Jenkins (`jenkins_home`), les volumes `trivy-cache`/`nuclei-templates` ou les conteneurs en cours la veille de la soutenance.
-  - En conséquence, **le déploiement `terraform apply` et le `port-forward 127.0.0.1:3202:80` n'ont pas pu être exécutés** (port `3202` toujours libre). En revanche, `terraform validate`, `promtool check config` (K8s), `monitoring/k8s-monitoring.yaml` et le déploiement Podman équivalent de Prometheus/Grafana sur `devsecops-v2` sont **validés et actifs**.
+## 3. Commits locaux sur `riham-security` (non poussés depuis `975883e02`)
+| Commit | Contenu |
+|---|---|
+| `e386b09d4` | Nettoyage espaces fin de ligne ZAP XML |
+| `7d90cce36` | `docs/FINALIZATION-STATUS.md` et pack de présentation initial |
+| `e817f76d3` | *(Utilisatrice)* `fix(ci): improve Semgrep exit code handling and scan diagnostics` |
+| `dfc488a28` | Configs monitoring K8s et Podman local + provisioning Grafana |
+| `5e068cf14` | Actualisation Build #25 `SUCCESS`, limite Kind `cgroupfs` et monitoring live |
+| *(à suivre)* | Règles `.gitignore`, diagnostic cgroupfs définitif, proposition GHA-Jenkins et scénario 10 min |
 
-## 4. Commits sur `riham-security`
-| Commit | Statut push | Message |
-|---|---|---|
-| `0259b5b1a` | Poussé | `chore(integration): recover approved team files from Loubna, Zineb and Fatima` |
-| `744fffc99` | Poussé | `chore(monitoring): align scope and adapt Prometheus/Grafana to K8s service and real metrics` |
-| `67c318fc9` | Poussé | `feat(ci): include Dockerfile.devsecops in Hadolint and Trivy Config jobs` |
-| `426881800` | Poussé | `fix(ci): harden Jenkins checkout, Discord post fallback, and npm ci retries` |
-| `975883e02` | Poussé | `fix(k8s): target devsecops-v2 image, reuse verified TAR archive, use port 3202` |
-| `e386b09d4` | **Local uniquement** | `fix(reports): strip trailing whitespace from ZAP XML report without altering data` |
-| `7d90cce36` | **Local uniquement** | `docs(presentation): add finalization status and defense pack aligned with final scope` |
-| *(à suivre)* | **Local uniquement** | Configs monitoring local/K8s, actualisation Build #25 & résultats live Grafana/Prometheus |
-
-## 5. Prochaines actions
-1. Prendre les captures d'écran de la checklist (`docs/presentation/04-demo-secours-et-checklist.md`) — notamment **Jenkins Build #25 SUCCESS**, **Prometheus `127.0.0.1:9090/targets` (UP)** et **Grafana `127.0.0.1:3001` (dashboard 3 panels)**.
-2. Finaliser la correction Semgrep, puis effectuer le **push coordonné**.
-3. (Optionnel, après la soutenance) Configurer une machine Podman rootful ou dédiée pour exécuter `kind create cluster --name juice` et `scripts/deploy.ps1` + `monitoring/k8s-monitoring.yaml`.
-4. Corriger l'URL d'affichage `GithubProjectProperty` dans Jenkins (`config.xml`) si souhaité.
-5. Ne pas redémarrer le conteneur arrêté `upbeat_taussig` (exposé sur `0.0.0.0:3000`).
+## 4. Prochaines actions
+1. Finaliser vos tests locaux sur `security-gate.py` (modifié localement, non touché par l'agent).
+2. Prendre les captures d'écran de `docs/presentation/04-demo-secours-et-checklist.md`.
+3. Effectuer le `git push origin riham-security` coordonné dès que vous êtes prête.
+4. Ne jamais fusionner vers `master` ni redémarrer `upbeat_taussig` (`0.0.0.0:3000`).
