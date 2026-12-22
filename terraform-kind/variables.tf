@@ -16,8 +16,9 @@ variable "namespace" {
 }
 
 variable "image" {
-  type    = string
-  default = "localhost/juice-shop:latest"
+  description = "Docker image for Juice Shop"
+  type        = string
+  default     = "localhost/juice-shop:devsecops"
 }
 
 variable "replicas" {
