@@ -120,7 +120,7 @@ Namespace monitoring : monitoring.
 
 Terraform a permis de déployer la version V2 avec succès.
 
-La migration Kubernetes vers V4 reste à valider.
+La migration Kubernetes vers V4 est validée le 23 décembre 2026. Terraform confirme No changes et Newman valide 32/32 assertions.
 
 ## 6. Monitoring
 
@@ -134,7 +134,7 @@ Grafana présente trois indicateurs principaux :
 - Consommation mémoire.
 - Taux de requêtes HTTP.
 
-La validation du monitoring après migration V4 reste à effectuer.
+Le monitoring V4 est validé : Prometheus UP, Grafana opérationnel avec UID fixe juice-shop-k8s.
 
 ## 7. Interfaces locales
 
@@ -175,10 +175,24 @@ Les interfaces sont réservées à un environnement local.
 - [x] Monitoring Prometheus et Grafana V2
 - [x] README collectif
 - [ ] Audit des secrets et des captures
-- [ ] Migration Kubernetes V4
-- [ ] Validation monitoring V4
+- [x] Migration Kubernetes V4
+- [x] Validation monitoring V4
 - [ ] Validation GitHub Actions integration-final
 - [ ] Validation Jenkins integration-final
 - [ ] Fusion vers master après accord du groupe
 - [ ] Rapport final
 - [ ] Présentation et démonstration
+
+## Validation technique du 23/12/2026
+
+- GitHub Actions integration-final : Run 23 SUCCESS (9/9 jobs).
+- Kubernetes V4 : Running, Newman 32/32 assertions.
+- Terraform : configuration valide, No changes.
+- Archive V4 : SHA-256 verified.
+- Prometheus : target UP.
+- Grafana : UID fixe juice-shop-k8s, trois panneaux operationnels.
+- Scripts PowerShell : 0 erreur de syntaxe.
+- Confidentialite : controles automatiques effectues, inspection visuelle a confirmer.
+- Jenkins collectif : validation finale en attente.
+- Le deploiement Kubernetes reste manuel et local.
+- Le script deploy.ps1 actualise reste a tester de bout en bout.

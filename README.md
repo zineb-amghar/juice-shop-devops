@@ -147,7 +147,7 @@ de la branche collective integration-final.
 | OWASP ZAP | 59 PASS, 3 WARN, 0 FAIL |
 | Nuclei | 12 résultats informatifs |
 | Notifications Discord | Validées |
-| Kubernetes V2 | Déploiement validé |
+| Kubernetes V4 | Déploiement validé |
 | Prometheus | Cible UP |
 | Grafana | 3 panneaux validés |
 
@@ -206,8 +206,8 @@ kubectl --context kind-juice get pods -n juice-shop
 kubectl --context kind-juice get pods -n monitoring
 ```
 
-Le déploiement Kubernetes V2 est validé.
-La migration Kubernetes vers V4 reste à valider sur la branche collective.
+Le déploiement Kubernetes V4 est validé.
+La migration locale vers V4 est réussie : Terraform ne détecte aucun changement et Newman valide 32 assertions sur 32.
 
 Les ressources Juice Shop sont gérées par Terraform.
 Il ne faut pas appliquer simultanément les manifests Kubernetes
@@ -223,7 +223,7 @@ Il ne faut pas appliquer simultanément les manifests Kubernetes
 | Prometheus - Podman | http://127.0.0.1:9090 |
 | Grafana - Podman | http://127.0.0.1:3001 |
 | Prometheus - Kubernetes | http://127.0.0.1:9091 |
-| Grafana - Kubernetes | http://127.0.0.1:3003 |
+| Grafana - Kubernetes | http://127.0.0.1:3003/d/juice-shop-k8s/juice-shop-kubernetes-monitoring |
 
 Ces adresses sont accessibles uniquement depuis la machine locale
 lorsque les services et les port-forwards correspondants sont actifs.

@@ -34,7 +34,7 @@ Les configurations techniques adaptées ont été conservées.
 
 ## 3. Résultats techniques
 
-Résultats validés avant intégration collective :
+Résultats validés avant et apres integration collective :
 
 - GitHub Actions : 9/9 jobs réussis.
 - Jenkins Build 28 : SUCCESS.
@@ -43,7 +43,7 @@ Résultats validés avant intégration collective :
 - ZAP : 59 PASS, 3 WARN, 0 FAIL.
 - Nuclei : 12 résultats informatifs.
 - Discord : notifications SUCCESS et FAILURE validées.
-- Kubernetes V2 : déploiement réussi.
+- Kubernetes V4 : déploiement réussi.
 - Prometheus : cible UP.
 - Grafana : trois panneaux opérationnels.
 
@@ -104,10 +104,10 @@ sans validation individuelle exhaustive.
 | Prometheus Podman | http://127.0.0.1:9090 |
 | Grafana Podman | http://127.0.0.1:3001 |
 | Prometheus Kubernetes | http://127.0.0.1:9091 |
-| Grafana Kubernetes | http://127.0.0.1:3003 |
+| Grafana Kubernetes | http://127.0.0.1:3003/d/juice-shop-k8s/juice-shop-kubernetes-monitoring |
 
-Le déploiement Kubernetes actuel utilise V2.
-La migration vers V4 reste à valider.
+Le déploiement Kubernetes actuel utilise V4.
+La migration V4 est validée : Terraform No changes, Newman 32/32, Prometheus UP et Grafana avec UID fixe juice-shop-k8s.
 
 ## 7. Gestion des déclenchements Jenkins
 
