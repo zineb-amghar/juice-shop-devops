@@ -1,4 +1,5 @@
 {
+  "uid": "juice-shop-k8s",
   "title": "Juice Shop - Kubernetes Monitoring",
   "timezone": "browser",
   "schemaVersion": 38,

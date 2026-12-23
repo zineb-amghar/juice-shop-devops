@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: juice-shop
-          image: localhost/juice-shop:devsecops-v2
+          image: localhost/juice-shop:devsecops-v4
           imagePullPolicy: Never
           ports:
             - containerPort: 3000

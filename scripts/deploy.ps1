@@ -1,10 +1,10 @@
 param(
     [string]$ClusterName = "juice",
-    [string]$Image = "localhost/juice-shop:devsecops-v2",
+    [string]$Image = "localhost/juice-shop:devsecops-v4",
     [string]$Namespace = "juice-shop",
     [int]$LocalPort = 3202,
-    [string]$ArchivePath = (Join-Path $HOME "devsecops-reports\trivy\juice-shop-v2.tar"),
-    [string]$ArchiveSha256File = (Join-Path $HOME "devsecops-reports\trivy\juice-shop-v2.sha256.txt"),
+    [string]$ArchivePath = (Join-Path $HOME "devsecops-reports\v4\juice-shop-v4.tar"),
+    [string]$ArchiveSha256File = (Join-Path $HOME "devsecops-reports\v4\juice-shop-v4.sha256.txt"),
     [switch]$AutoApprove
 )
 
@@ -12,7 +12,7 @@ $ErrorActionPreference = "Stop"
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $TerraformDir = Join-Path $RepoRoot "terraform-kind"
-$TempArchive = Join-Path $env:TEMP "juice-shop-devsecops-v2.tar"
+$TempArchive = Join-Path $env:TEMP "juice-shop-devsecops-v4.tar"
 $CleanupTempArchive = $false
 
 Write-Host "===================================="
@@ -28,15 +28,16 @@ foreach ($tool in @("podman", "kind", "kubectl", "terraform")) {
 
 # 2. Configure Kind to use Podman
 $env:KIND_EXPERIMENTAL_PROVIDER = "podman"
+$env:CONTAINER_CONNECTION = "podman-k8s-root"
 
 # 3. Check Podman
-podman info | Out-Null
+podman --connection podman-machine-default info | Out-Null
 if ($LASTEXITCODE -ne 0) {
     throw "Podman is not available. Start the Podman machine."
 }
 
 # 4. Check local image
-podman image exists $Image
+podman --connection podman-machine-default image exists $Image
 if ($LASTEXITCODE -ne 0) {
     throw "Image not found locally: $Image"
 }
@@ -51,7 +52,7 @@ if ($LASTEXITCODE -ne 0 -or $Clusters -notcontains $ClusterName) {
 Write-Host "`nLoading image '$Image' into Kind cluster '$ClusterName'..."
 $ArchiveToLoad = $null
 
-if ($Image -eq "localhost/juice-shop:devsecops-v2" -and (Test-Path $ArchivePath)) {
+if ($Image -eq "localhost/juice-shop:devsecops-v4" -and (Test-Path $ArchivePath)) {
     $UseExisting = $true
     if (Test-Path $ArchiveSha256File) {
         $ExpectedHash = (Get-Content $ArchiveSha256File -Raw).Trim().ToUpper()
@@ -63,7 +64,8 @@ if ($Image -eq "localhost/juice-shop:devsecops-v2" -and (Test-Path $ArchivePath)
             Write-Host "Reusing validated archive (SHA-256 verified): $ArchivePath"
         }
     } else {
-        Write-Host "Reusing existing archive: $ArchivePath"
+        Write-Warning "SHA-256 file missing. Re-exporting from Podman."
+        $UseExisting = $false
     }
 
     if ($UseExisting) {
@@ -73,7 +75,7 @@ if ($Image -eq "localhost/juice-shop:devsecops-v2" -and (Test-Path $ArchivePath)
 
 if (-not $ArchiveToLoad) {
     Write-Host "Exporting image '$Image' to temporary archive..."
-    podman save --format docker-archive -o $TempArchive $Image
+    podman --connection podman-machine-default save --format docker-archive -o $TempArchive $Image
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to export image."
     }

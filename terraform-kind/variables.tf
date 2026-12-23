@@ -17,7 +17,7 @@ variable "namespace" {
 
 variable "image" {
   type    = string
-  default = "localhost/juice-shop:devsecops-v2"
+  default = "localhost/juice-shop:devsecops-v4"
 }
 
 variable "replicas" {

@@ -1,7 +1,7 @@
 param(
     [string]$ClusterName = "juice",
     [string]$Namespace = "juice-shop",
-    [string]$Image = "localhost/juice-shop:devsecops-v2",
+    [string]$Image = "localhost/juice-shop:devsecops-v4",
     [switch]$AutoApprove
 )
 
